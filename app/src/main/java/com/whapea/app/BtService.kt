@@ -38,10 +38,12 @@ class BtService : Service() {
         try {
             if (NetWatch.session() != null && wl == null) {
                 wl = (getSystemService(POWER_SERVICE) as android.os.PowerManager).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "whapea:watch")
-                wl?.setReferenceCounted(false); wl?.acquire()
+                wl?.setReferenceCounted(false)
             }
+            // Short, self-expiring lock: only while a push is being handled, never all day.
+            if (NetWatch.session() != null) wl?.acquire(60000L)
         } catch (e: Exception) { }
-        return START_STICKY
+        return if (Core.auto) START_STICKY else START_NOT_STICKY
     }
 
     override fun onDestroy() {

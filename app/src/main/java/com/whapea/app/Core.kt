@@ -45,6 +45,9 @@ object Core {
     /** True while the screen is open and can handle messages itself. */
     var uiAttached = false
 
+    /** Stops the background service (used when the push-driven listening window ends). */
+    fun stopBt() { try { app.stopService(android.content.Intent(app, BtService::class.java)) } catch (e: Exception) { } }
+
     const val CH = "whapea_msgs"
     const val CH_SVC = "whapea_svc"
     const val CH_CALL = "whapea_calls"

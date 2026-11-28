@@ -13,6 +13,17 @@ object NetWatch {
     private const val SB = "https://bmcsvldqgvuahztwkune.supabase.co"
     private const val KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJtY3N2bGRxZ3Z1YWh6dHdrdW5lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MjkzMDksImV4cCI6MjEwOTAwNTMwOX0.lejp0HGOgQN4_oWquWXvkKfUJqwUtkayu1ADp3dt5YQ"
     @Volatile private var thread: Thread? = null
+    /** Listening only runs for a short window after a push (or sign-in); then the phone is left to sleep. */
+    @Volatile private var activeUntil = 0L
+    private fun extend(ms: Long) { activeUntil = maxOf(activeUntil, System.currentTimeMillis() + ms) }
+
+    /** True when the window is over: the listener ends here and the background service is stopped. */
+    @Synchronized private fun idleExit(): Boolean {
+        if (System.currentTimeMillis() <= activeUntil && session() != null) return false
+        thread = null
+        if (!Core.auto) Core.stopBt()
+        return true
+    }
     @Volatile private var ringUntil = 0L
     private val nameCache = HashMap<String, String>()
 
@@ -50,8 +61,10 @@ object NetWatch {
         }
     }
 
-    fun start() {
-        if (thread?.isAlive == true || session() == null) return
+    @Synchronized fun start() {
+        if (session() == null) return
+        extend(30000L)
+        if (thread?.isAlive == true) return
         registerPush()
         thread = Thread { loop() }.also { it.isDaemon = true; it.start() }
     }
@@ -166,6 +179,7 @@ object NetWatch {
     private fun loop() {
         while (true) {
             try {
+                if (idleExit()) break
                 val s = session() ?: break
                 if (Core.uiAttached) { Notif.clearAll(); if (Core.prefs.getLong("soclast", -1L) != -1L) Core.prefs.edit().putLong("soclast", -1L).apply(); socTick = 0; Thread.sleep(4000); continue }
                 val last = Core.prefs.getLong("netlast", 0L)
@@ -177,6 +191,7 @@ object NetWatch {
                 if (code == 200) {
                     val arr = JSONArray(txt)
                     var max = last
+                    if (arr.length() > 0) extend(20000L)
                     for (i in 0 until arr.length()) {
                         val f = arr.getJSONObject(i)
                         max = maxOf(max, f.getLong("id"))
@@ -255,11 +270,11 @@ object NetWatch {
                 }
                 if (++socTick % 12 == 1) social(s)
                 if (ringUntil in 1..System.currentTimeMillis()) { Core.ringStop(); ringUntil = 0 }
-                Thread.sleep(2500)
+                Thread.sleep(1500)
             } catch (e: InterruptedException) { break } catch (e: Exception) {
                 try { Thread.sleep(10000) } catch (x: InterruptedException) { break }
             }
         }
-        thread = null
+        synchronized(this) { thread = null }
     }
 }
