@@ -268,7 +268,6 @@ object NetWatch {
                     }
                     if (max > last) Core.prefs.edit().putLong("netlast", max).apply()
                 }
-                if (++socTick % 12 == 1) social(s)
                 if (ringUntil in 1..System.currentTimeMillis()) { Core.ringStop(); ringUntil = 0 }
                 Thread.sleep(1500)
             } catch (e: InterruptedException) { break } catch (e: Exception) {
