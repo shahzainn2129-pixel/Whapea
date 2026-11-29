@@ -633,7 +633,7 @@ const P={
   sana:{name:'Sana Malik',about:'Coffee first',hue:332,dist:null,range:false,via:'bilal'},
   usman:{name:'Usman Tariq',about:'Offline kabhi kabhi',hue:268,dist:null,range:false},
 };
-const ME={name:'Ahmed',about:'Vynk par hoon',hue:230,dp:null};
+const ME={name:'Ahmed',about:'Hey there! I am using Vynk',hue:230,dp:null};
 const OWNER_PIN='';
 const DAY=864e5;
 
@@ -999,7 +999,7 @@ const ACT={
  open:(v,el,e)=>{if(el._lp){el._lp=false;return}if(el._open){el.style.transform='';el._open=false;return}openChat(v)},
  openCid:v=>{closeSheet();S.tab='chats';openChat(v)},
  closeChat,
- archived:()=>{const L=chats.filter(c=>c.archived);sheet('Archived chats',L.map(c=>A('unarch',c.id,null,cName(c),prev(last(c)))).join(''))},
+ archived:()=>{const L=chats.filter(c=>c.archived);sheet('Archived chats',L.length?L.map(c=>A('unarch',c.id,null,cName(c),prev(last(c)))).join(''):'<div class="empty"><b>No archived chats</b>Chats you archive appear here.</div>')},
  unarch:v=>{chatOf(v).archived=false;closeSheet();render();toast('Chat moved back to Chats')},
  chatsMenu:()=>sheet('',A('newGroup','', 'users','New group')+A('storeOpen','', 'store','Catalogue','Browse stores, manage your store')+A('prayer','', 'timer','Prayer times and Qibla','Times are approximate')+A('starred','', 'star','Starred messages')+(NATIVE?A('lblFilter','', 'tag','Chats by label',S.lblF||'All chats'):'')+A('readAll','', 'check','Mark all as read')+A('archived','', 'archive','Archived chats')+A('broadcast','', 'send','Broadcast message','Send one message to many chats')),
  linked:()=>toast('Linked devices need a server, so Vynk does not include them'),
@@ -1336,7 +1336,7 @@ function netStop(){rtClose();clearTimeout(NET.poll);NET.ok=false;for(const k in 
 window.addEventListener('online',()=>{if(NET.s){rtClose();rtOpen();netPull();netSched()}});
 document.addEventListener('visibilitychange',()=>{if(NET.s&&NET.ok){if(!document.hidden){rtClose();rtOpen();netPull()}netSched()}});
 async function netProfilePull(){try{const r=await sb('/rest/v1/profiles?select=name,about,avatar,website,pronouns,gender&id=eq.'+NET.s.uid);const a=await r.json();const q=a&&a[0];if(!q)return false;
-  if(!ME.dp&&okImg(q.avatar))ME.dp=q.avatar;if((!ME.about||ME.about==='Vynk par hoon')&&q.about)ME.about=q.about;if(!ME.website&&q.website)ME.website=q.website;if(!ME.pronouns&&q.pronouns)ME.pronouns=q.pronouns;if(!ME.gender&&q.gender)ME.gender=q.gender;if(!ME.name&&q.name)ME.name=q.name;NET.pf=NET.s.uid;persistSoon();return true}catch(e){return false}}
+  if(!ME.dp&&okImg(q.avatar))ME.dp=q.avatar;if((!ME.about||(ME.about==='Vynk par hoon'||ME.about==='Hey there! I am using Vynk'))&&q.about)ME.about=q.about;if(!ME.website&&q.website)ME.website=q.website;if(!ME.pronouns&&q.pronouns)ME.pronouns=q.pronouns;if(!ME.gender&&q.gender)ME.gender=q.gender;if(!ME.name&&q.name)ME.name=q.name;NET.pf=NET.s.uid;persistSoon();return true}catch(e){return false}}
 async function netPushProfile(){if(!NET.s)return;if(NET.pf!==NET.s.uid){if(!(await netProfilePull()))return;try{render()}catch(e){}}
   sb('/rest/v1/profiles?id=eq.'+NET.s.uid,{m:'PATCH',h:{Prefer:'return=minimal'},b:{name:cl(ME.name,40),about:cl(ME.about,150),website:ME.website?cl(ME.website,100):null,pronouns:ME.pronouns?cl(ME.pronouns,20):null,gender:({male:1,female:1,custom:1,none:1})[ME.gender]?ME.gender:null,...(ME.dp&&ME.dp.length<300000?{avatar:ME.dp}:{})}}).catch(()=>{});e2Publish()}
 async function netPeer(uid){
@@ -2004,7 +2004,7 @@ window.nativeBack=()=>{
 
 if(NATIVE){
   for(const k in P)delete P[k];chats.length=0;calls.length=0;for(const k in STAT)delete STAT[k];myStatus.length=0;
-  ME.name='';ME.about='Vynk par hoon';ME.dp=null;
+  ME.name='';ME.about='Hey there! I am using Vynk';ME.dp=null;
   let saved=null;try{saved=JSON.parse(Android.load()||'null')}catch(e){}
   if(saved){Object.assign(ME,saved.ME||{});Object.assign(SET,saved.SET||{});Object.assign(P,saved.P||{});chats.push(...(saved.chats||[]));calls.push(...(saved.calls||[]));myStatus.push(...(saved.my||[]));if(saved.st)for(const k in saved.st)STAT[k]=saved.st[k]}
   for(const k in P)P[k].range=false;
@@ -4264,6 +4264,15 @@ ACT.delAcct=()=>{if(!NET.s){return}closeSheet();
 ACT.delGo=async()=>{const i=document.getElementById('dal');if(!i||i.value.trim()!=='DELETE'){toast('Type DELETE to confirm');return}
  try{await rpc('delete_my_account')}catch(e){toast('Could not delete. Check internet and try again');return}
  try{netStop()}catch(e){}NET.pf=0;NET.s=null;try{netSave()}catch(e){}persistSoon();closeSheet();render();toast('Your account was deleted')};
+})();
+
+/* ---------- 9.40: polish ---------- */
+(()=>{
+try{if(ME.about==='Vynk par hoon'){ME.about='Hey there! I am using Vynk';persistSoon()}}catch(e){}
+const css=`@keyframes vspin{to{transform:rotate(360deg)}}.note2.ld,.ldg{display:flex;align-items:center;justify-content:center;gap:10px}.vsp{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--ink);animation:vspin .8s linear infinite;flex:none}@media (prefers-reduced-motion:reduce){.vsp{animation-duration:2s}}`;
+const st=document.createElement('style');st.id='pl40';st.textContent=css;document.head.appendChild(st);
+const fix=r=>{r.querySelectorAll('.note2,.ffh p,.empty').forEach(e=>{if(!e.querySelector('.vsp')&&/^(Loading|Searching)…$/.test((e.textContent||'').trim())){e.classList.add('ld');e.innerHTML='<i class="vsp"></i><span>'+e.textContent.trim()+'</span>'}})};
+new MutationObserver(m=>{for(const x of m)for(const n of x.addedNodes)if(n.nodeType===1)fix(n.parentNode&&n.parentNode.nodeType===1?n.parentNode:n)}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body></html>
