@@ -4047,6 +4047,7 @@ grApply();setTimeout(grApply,800);
 const PGS={helpCenter:'Help center',featGuide:'Features guide',terms:'Terms of service',privPol:'Privacy policy',appinfo:'About Vynk',cfOpen:'Close friends',blocked:'Blocked contacts',quietHrs:'Quiet hours',vibePick:'Mood and presence',backup:'Chat backup',dataUse:'Data usage',storage:'Manage storage',notifHelp:'Alerts when app is closed',reportProb:'Report a problem',myKey:'Device key',bizHome:'Business tools',tcPick:'Theme colour',navPick:'Navigation bar colour',bgPick:'Background colour',bubPick:'Bubble colour',ringPick:'Call ringtone',mtonePick:'Message tone',ownerStats:'Owner stats',ownerCtl:'App controls',ownerFb:'Problem reports',netOwner:'Internet users',ownerPay:'Plus payments',ownerVer:'Verification requests',ownerUsr:'Reported users',langPick:'Language / زبان',msgPick:'Who can message me',disapPickChat:'Disappearing messages',chatColor:'Chat colour',cm_mute:'Mute notifications'};
 function mkPage(title,html){document.querySelectorAll('.pg38').forEach(e=>e.remove());const e=document.createElement('div');e.id='pg38';e.className='scrim pg38 vbpage';
  e.innerHTML=`<div class="vbh"><button class="sdb" data-a="vbClose" data-v="pg38" aria-label="Back">${ic('back',24)}</button><h2>${esc(title)}</h2></div><div class="sheet">${html}</div>`;phone.append(e);return e}
+window.mkPage38=mkPage;
 Object.keys(PGS).forEach(k=>{const o=ACT[k];if(typeof o!=='function')return;
  ACT[k]=function(){const real=sheet;let used=0;sheet=function(title,html){if(used++)return real.apply(this,arguments);return mkPage(title||PGS[k],html)};
   try{return o.apply(this,arguments)}finally{sheet=real}}});
@@ -4066,6 +4067,59 @@ ACT.bcSend=()=>{const e=$('#bc39');if(!e)return;const ids=[...e.querySelectorAll
  if(!ids.length){toast('Choose at least one chat');return}if(!txt){toast('Write a message first');return}
  let n=0;ids.forEach(id=>{const c=chatOf(id);if(!c)return;try{pushMsg(c,M('me',txt,0,{t:Date.now()}));n++}catch(x){}});
  e.remove();try{render()}catch(x){}persistSoon();toast('Sent to '+n+(n===1?' chat':' chats'))};
+})();
+
+/* ---------- 9.39: Theme colour page ---------- */
+(()=>{
+const H=/^#[0-9a-f]{6}$/i;
+const PRE=[['#0095f6'],['#5b5bd6'],['#8b5cf6'],['#ec4899'],['#ef4444'],['#f97316'],['#f59e0b'],['#16a34a'],['#0d9488'],['#06b6d4'],['#3f3f46'],['#b45309'],['#f97316','#e11d48'],['#2563eb','#06b6d4'],['#7c3aed','#ec4899'],['#059669','#14b8a6'],['#f59e0b','#ef4444'],['#0ea5e9','#8b5cf6']];
+const lum=h=>{const n=parseInt(h.slice(1),16),f=c=>{c/=255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)};return .2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255)};
+const inkOf=(a,b)=>((lum(a)+lum(b||a))/2)>.4?'#111111':'#ffffff';
+function h2x(h,sat,l){sat/=100;l/=100;const k=n=>(n+h/30)%12,a=sat*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));const x=v=>Math.round(255*v).toString(16).padStart(2,'0');return '#'+x(f(0))+x(f(8))+x(f(4))}
+const cur=()=>{const t=String(SET.tc||'').split('|');return H.test(t[0]||'')?[t[0],H.test(t[1]||'')?t[1]:'']:null};
+const T={a:'#0095f6',b:'#8b5cf6',m:'s'};
+const fill=()=>T.m==='g'&&T.a!==T.b?`linear-gradient(135deg,${T.a},${T.b})`:T.a;
+const ink=()=>inkOf(T.a,T.m==='g'?T.b:T.a);
+function paint(){const e=document.getElementById('pg38');if(!e)return;const f=fill(),k=ink();
+ const set=(id,st)=>{const x=e.querySelector(id);if(x)x.setAttribute('style',st)};
+ set('#tpo',`background:${f};color:${k}`);set('#tpb',`background:${f};color:${k}`);set('#tpd',`background:${f};color:${k}`);
+ e.querySelectorAll('.tpsw').forEach(b=>b.classList.toggle('on',b.dataset.v===(T.m==='g'&&T.a!==T.b?T.a+'|'+T.b:T.a)));
+ e.querySelectorAll('.tpm button').forEach(b=>b.classList.toggle('on',b.dataset.v===T.m));
+ const c2=e.querySelector('#tpc2');if(c2)c2.style.display=T.m==='g'?'block':'none';
+ ['1','2'].forEach(n=>{const x=e.querySelector('#tph'+n);if(x&&document.activeElement!==x)x.value=(n==='1'?T.a:T.b).toUpperCase()});
+ const sw=e.querySelector('#tps1');if(sw)sw.style.background=T.a;const sw2=e.querySelector('#tps2');if(sw2)sw2.style.background=T.b}
+ACT.tcPick=()=>{const c=cur();if(c){T.a=c[0];T.b=c[1]||'#8b5cf6';T.m=c[1]?'g':'s'}else{T.a='#0095f6';T.b='#8b5cf6';T.m='s'}
+ closeSheet();
+ const sl=n=>`<div class="tpsl"><label>Colour</label><input type="range" class="tpr tph" id="tpH${n}" min="0" max="360" value="${n===1?210:270}"><label>Lightness</label><input type="range" class="tpr" id="tpL${n}" min="25" max="75" value="50"><div class="tphx"><span class="tpsw2" id="tps${n}"></span><input id="tph${n}" maxlength="7" autocapitalize="characters" spellcheck="false" aria-label="Hex colour"></div></div>`;
+ const e=window.mkPage38('Theme colour',`
+ <div class="tpv"><div class="tpl">PREVIEW</div><div class="tpbx"><div class="tpi">Assalam o alaikum</div><div class="tpo" id="tpo">Walaikum assalam!</div><div class="tprow"><span class="tpb" id="tpb">Send</span><span class="tpc">All</span><span class="tpd" id="tpd">3</span></div></div></div>
+ <div class="tpl">READY-MADE</div><div class="tcg">${PRE.map(p=>`<button class="tpsw" style="background:${p[1]?`linear-gradient(135deg,${p[0]},${p[1]})`:p[0]}" data-a="tpPick" data-v="${p.join('|')}" data-k="${p.join('|')}" aria-label="${p.join(' to ')}"></button>`).join('')}</div>
+ <div class="tpl">MAKE YOUR OWN</div><div class="tpm"><button data-a="tpMode" data-v="s">Solid</button><button data-a="tpMode" data-v="g">Gradient</button></div>
+ <div class="tpbox">${sl(1)}<div id="tpc2">${sl(2)}</div></div>
+ <div class="tpa"><button class="btn" data-a="tpApply">Apply</button><button class="btn ghost" data-a="tcSet" data-v="">Reset to default</button></div>
+ <div class="note2" style="padding:6px 20px 0">Colours buttons, highlights, your messages and the send button. Works in White and Black themes.</div>`);
+ e.querySelectorAll('.tpsw').forEach(b=>{b.dataset.v=b.dataset.k});
+ const live=()=>{T.a=h2x(+e.querySelector('#tpH1').value,75,+e.querySelector('#tpL1').value);T.b=h2x(+e.querySelector('#tpH2').value,75,+e.querySelector('#tpL2').value);paint()};
+ ['tpH1','tpL1','tpH2','tpL2'].forEach(i=>e.querySelector('#'+i).addEventListener('input',live));
+ ['1','2'].forEach(n=>e.querySelector('#tph'+n).addEventListener('input',ev=>{let v=ev.target.value.trim();if(v&&v[0]!=='#')v='#'+v;if(H.test(v)){if(n==='1')T.a=v.toLowerCase();else T.b=v.toLowerCase();paint()}}));
+ paint()};
+ACT.tpPick=v=>{const p=String(v).split('|');T.a=p[0];if(p[1]){T.b=p[1];T.m='g'}else T.m='s';paint()};
+ACT.tpMode=v=>{T.m=v;paint()};
+ACT.tpApply=()=>{if(!H.test(T.a)||(T.m==='g'&&!H.test(T.b))){toast('Colour code looks wrong. Use 6 letters or numbers');return}ACT.tcSet(T.m==='g'&&T.a!==T.b?T.a+'|'+T.b:T.a)};
+const css=`.tpl{font-size:11.5px;font-weight:700;letter-spacing:.12em;color:var(--muted);padding:16px 20px 8px}
+.tpv{padding:0}.tpbx{margin:0 20px;border-radius:20px;background:var(--surface2);padding:14px;display:flex;flex-direction:column;gap:8px}
+.tpi{align-self:flex-start;max-width:75%;padding:9px 13px;border-radius:18px 18px 18px 6px;background:var(--bg);font-size:14.5px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.tpo{align-self:flex-end;max-width:75%;padding:9px 13px;border-radius:18px 18px 6px 18px;font-size:14.5px}
+.tprow{display:flex;align-items:center;gap:10px;margin-top:4px}.tpb{padding:9px 22px;border-radius:99px;font-weight:700;font-size:14px}.tpc{padding:8px 16px;border-radius:99px;border:1px solid var(--line);font-size:13px;font-weight:600}.tpd{min-width:22px;height:22px;border-radius:11px;display:grid;place-items:center;font-size:12px;font-weight:700;padding:0 6px}
+html body .tcg{padding:0 20px;gap:12px}html body .tcg .tpsw{position:relative}html body .tcg .tpsw.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--bg) inset}
+.tpm{display:flex;margin:0 20px;background:var(--surface2);border-radius:12px;padding:3px}.tpm button{flex:1;height:36px;border-radius:10px;font-weight:650;font-size:14px;color:var(--muted)}.tpm button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.tpbox{margin:12px 20px 0;border-radius:18px;background:var(--surface2);padding:6px 14px 14px}.tpsl label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+.tpr{-webkit-appearance:none;appearance:none;width:100%;height:10px;border-radius:5px;background:linear-gradient(90deg,#888,#888);outline:none}
+.tph{background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}.tpr:not(.tph){background:linear-gradient(90deg,#222,#ddd)}
+.tpr::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #111;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.tphx{display:flex;align-items:center;gap:10px;margin-top:12px}.tpsw2{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);flex:none}.tphx input{flex:1;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:600 15px ui-monospace,monospace;letter-spacing:.06em}
+.tpa{display:flex;flex-direction:column;gap:10px;padding:16px 20px 4px}.tpa .ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}`;
+const st=document.createElement('style');st.id='tp39';st.textContent=css;document.head.appendChild(st);
 })();
 </script>
 </body></html>
