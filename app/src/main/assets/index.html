@@ -4178,16 +4178,16 @@ ACT.ffBack=id=>{document.getElementById(id)?.remove()};
 const row=x=>`<button class="ffr" data-a="fpView" data-v="${esc(x.id)}">${avX(x,x.name||x.username,'sm')}<span class="ffm"><b>${ptxt(x)}${bdg(planOf(x))}</b><small>@${esc(x.username)}</small></span>${chats.some(c=>c.id==='u:'+x.id)?'<em class="fft">In your chats</em>':''}<span class="ffc">${ic('chev',18)}</span></button>`;
 const hint=(t,i)=>`<div class="ffh">${ic(i||'search',34)}<p>${t}</p></div>`;
 ACT.netFind=()=>{if(!NET.s){ACT.netAcct();return}closeSheet();
- const e=mk('ffp','Find people',`<div class="ffs"><span class="ffi">${ic('search',20)}</span><input id="nq" placeholder="Search by username" maxlength="20" autocapitalize="none" autocomplete="off" spellcheck="false" enterkeyhint="search"><button class="ffx" data-a="ffClear" aria-label="Clear" hidden>${ic('x',18)}</button></div><div class="vbb" id="nres">${hint('Type a username to find people on Vynk. You can chat with anyone you find.')}</div>`,'scrim ffpage');
+ const e=mk('ffp','Find people',`<div class="ffs"><span class="ffi">${ic('search',20)}</span><input id="nq" placeholder="Search by name or username" maxlength="30" autocapitalize="none" autocomplete="off" spellcheck="false" enterkeyhint="search"><button class="ffx" data-a="ffClear" aria-label="Clear" hidden>${ic('x',18)}</button></div><div class="vbb" id="nres">${hint('Type a name or username to find people on Vynk. You can chat with anyone you find.')}</div>`,'scrim ffpage');
  const inp=e.querySelector('#nq'),x=e.querySelector('.ffx');
  inp.addEventListener('input',()=>{x.hidden=!inp.value;clearTimeout(FF.t);FF.t=setTimeout(()=>ACT.netSearch(),320)});
  inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){clearTimeout(FF.t);ACT.netSearch();inp.blur()}});
  setTimeout(()=>{try{inp.focus()}catch(_){}},250)};
-ACT.ffClear=()=>{const i=$('#nq');if(!i)return;i.value='';i.focus();$('#nres').innerHTML=hint('Type a username to find people on Vynk. You can chat with anyone you find.');const x=document.querySelector('.ffx');if(x)x.hidden=true};
-ACT.netSearch=async()=>{const i=$('#nq');if(!i)return;const q=(i.value||'').trim().toLowerCase().replace(/[^a-z0-9_]/g,'');const el=$('#nres');if(!el)return;
- if(!q){el.innerHTML=hint('Type a username to find people on Vynk. You can chat with anyone you find.');return}
+ACT.ffClear=()=>{const i=$('#nq');if(!i)return;i.value='';i.focus();$('#nres').innerHTML=hint('Type a name or username to find people on Vynk. You can chat with anyone you find.');const x=document.querySelector('.ffx');if(x)x.hidden=true};
+ACT.netSearch=async()=>{const i=$('#nq');if(!i)return;const raw=(i.value||'').trim().toLowerCase(),q=raw.replace(/[^a-z0-9_]/g,''),nm=encodeURIComponent(raw.replace(/[^\p{L}\p{N}_ ]/gu,'').trim());const el=$('#nres');if(!el)return;
+ if(!raw||!nm){el.innerHTML=hint('Type a name or username to find people on Vynk. You can chat with anyone you find.');return}
  const my=++FF.seq;el.innerHTML=`<div class="ffh"><p>Searching…</p></div>`;
- try{const r=await sb('/rest/v1/profiles?select=id,username,name,avatar,plan,plan_until&username=ilike.'+q+'*&limit=20');if(!r.ok)throw 0;const a=(await r.json()).filter(x=>x.id!==NET.s.uid);if(my!==FF.seq||!$('#nres'))return;
+ try{const r=await sb('/rest/v1/profiles?select=id,username,name,avatar,plan,plan_until&or=('+(q?'username.ilike.'+q+'*,':'')+'name.ilike.*'+nm+'*)&limit=20');if(!r.ok)throw 0;const a=(await r.json()).filter(x=>x.id!==NET.s.uid);if(my!==FF.seq||!$('#nres'))return;
   a.forEach(x=>FF.res[x.id]=x);
   $('#nres').innerHTML=a.length?`<div class="ffl">${a.length===1?'1 PERSON':a.length+' PEOPLE'}</div>`+a.map(row).join(''):hint('No one found for <b>@'+esc(q)+'</b>.<br>Check the spelling and try again.','user')}
  catch(e){if(my===FF.seq&&$('#nres'))$('#nres').innerHTML=hint('Could not search. Check your internet and try again.','x')}};
@@ -4220,6 +4220,36 @@ const css=`.ffpage.scrim{position:absolute;inset:0;display:flex;flex-direction:c
 .fpb{padding:16px 20px 6px}.fpg{margin:12px 20px;background:var(--surface2);border-radius:18px;overflow:hidden}.fpi{display:flex;align-items:center;gap:12px;padding:13px 16px}.fpi+.fpi{border-top:1px solid var(--line)}
 .fpt{color:var(--muted);display:grid}.fpl{font-size:14px;color:var(--muted)}.fpv{margin-left:auto;font-size:14.5px;font-weight:600;text-align:right;word-break:break-word}`;
 const st=document.createElement('style');st.id='ff39';st.textContent=css;document.head.appendChild(st);
+})();
+
+/* ---------- 9.39: username + name change (30 days) ---------- */
+(()=>{
+const DAY=864e5,LIM={u:0,n:0,got:false};
+const left=t=>{if(!t)return 0;const d=new Date(t).getTime()+30*DAY-Date.now();return d>0?Math.ceil(d/DAY):0};
+const dt=t=>new Date(new Date(t).getTime()+30*DAY).toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'});
+async function pull(){if(!NET.s)return;try{const r=await sb('/rest/v1/profiles?select=username_changed_at,name_changed_at&id=eq.'+NET.s.uid);const a=await r.json();if(a&&a[0]){LIM.u=a[0].username_changed_at;LIM.n=a[0].name_changed_at;LIM.got=true}}catch(e){}}
+function paint(){const v=document.getElementById('epv');if(!v||!NET.s||v.querySelector('#epu'))return;
+ const nl=v.querySelector('#epn');if(!nl)return;const lab=nl.closest('label');
+ const du=left(LIM.u),dn=left(LIM.n);
+ const u=document.createElement('label');u.className='epf';u.innerHTML=`<span>Username</span><input id="epu" value="${esc(NET.s.user||'')}" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false"${du?' disabled':''}>`;
+ const hu=document.createElement('div');hu.className='eph';hu.style.cssText='margin:-4px 0 12px';hu.textContent=du?`You can change your username again on ${dt(LIM.u)}.`:'Letters, numbers and underscore, 3 to 20. You can change it once every 30 days.';
+ lab.before(u);u.after(hu);
+ if(dn){nl.disabled=true;const h=document.createElement('div');h.className='eph';h.style.cssText='margin:-4px 0 12px';h.textContent=`You can change your name again on ${dt(LIM.n)}.`;lab.after(h)}
+ else{const h=document.createElement('div');h.className='eph';h.style.cssText='margin:-4px 0 12px';h.textContent='You can change your name once every 30 days.';lab.after(h)}}
+const _d=window.epDraw||epDraw;
+const od=epDraw;epDraw=function(){od.apply(this,arguments);paint()};
+const oe=ACT.editProfile;ACT.editProfile=function(){const r=oe.apply(this,arguments);pull().then(()=>{const v=document.getElementById('epv');if(v){v.querySelector('#epu')?.closest('label')&&0;epDraw()}});return r};
+const os=ACT.epSave;
+ACT.epSave=async function(){const g=i=>document.getElementById(i);
+ if(NET.s&&g('epu')){const nu=g('epu').value.trim().toLowerCase();
+  if(nu&&nu!==NET.s.user&&!g('epu').disabled){
+   if(!/^[a-z0-9_]{3,20}$/.test(nu)){toast('Username: 3 to 20 letters, numbers or underscore');return}
+   try{await rpc('change_username',{u:nu})}catch(e){const m=String(e.message||'');toast(/taken/.test(m)?'That username is taken':/limit/.test(m)?'You can change your username only once every 30 days':/bad_/.test(m)?'Invalid username':'Could not change username. Check internet');return}
+   NET.s.user=nu;LIM.u=new Date().toISOString();
+   try{sb('/auth/v1/user',{m:'PUT',b:{data:{username:nu}}})}catch(e){}
+   persistSoon()}}
+ const nm=g('epn');if(nm&&!nm.disabled&&NET.s&&nm.value.trim()&&nm.value.trim()!==(ME.name||'')&&ME.name){LIM.n=new Date().toISOString()}
+ return os.apply(this,arguments)};
 })();
 </script>
 </body></html>
