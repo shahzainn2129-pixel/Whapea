@@ -4167,5 +4167,59 @@ const css=`.thg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;paddin
 .thc i{position:absolute;display:block}.thh{left:10%;right:10%;top:8%;height:8%;border-radius:4px}.thi{left:10%;top:26%;width:56%;height:12%;border-radius:8px 8px 8px 2px}.tho{right:10%;top:44%;width:56%;height:12%;border-radius:8px 8px 2px 8px}.thb{left:10%;right:10%;bottom:9%;height:11%;border-radius:99px}`;
 const st=document.createElement('style');st.id='th39';st.textContent=css;document.head.appendChild(st);
 })();
+
+/* ---------- 9.39: Find people as full pages ---------- */
+(()=>{
+const FF={res:{},t:0,seq:0};
+const ptxt=x=>esc(x.name||x.username);
+const mk=(id,title,body,cls)=>{document.getElementById(id)?.remove();const e=document.createElement('div');e.id=id;e.className='vbpage '+(cls||'');
+ e.innerHTML=`<div class="vbh"><button class="sdb" data-a="ffBack" data-v="${id}" aria-label="Back">${ic('back',24)}</button><h2>${title}</h2></div>${body}`;phone.append(e);return e};
+ACT.ffBack=id=>{document.getElementById(id)?.remove()};
+const row=x=>`<button class="ffr" data-a="fpView" data-v="${esc(x.id)}">${avX(x,x.name||x.username,'sm')}<span class="ffm"><b>${ptxt(x)}${bdg(planOf(x))}</b><small>@${esc(x.username)}</small></span>${chats.some(c=>c.id==='u:'+x.id)?'<em class="fft">In your chats</em>':''}<span class="ffc">${ic('chev',18)}</span></button>`;
+const hint=(t,i)=>`<div class="ffh">${ic(i||'search',34)}<p>${t}</p></div>`;
+ACT.netFind=()=>{if(!NET.s){ACT.netAcct();return}closeSheet();
+ const e=mk('ffp','Find people',`<div class="ffs"><span class="ffi">${ic('search',20)}</span><input id="nq" placeholder="Search by username" maxlength="20" autocapitalize="none" autocomplete="off" spellcheck="false" enterkeyhint="search"><button class="ffx" data-a="ffClear" aria-label="Clear" hidden>${ic('x',18)}</button></div><div class="vbb" id="nres">${hint('Type a username to find people on Vynk. You can chat with anyone you find.')}</div>`,'scrim ffpage');
+ const inp=e.querySelector('#nq'),x=e.querySelector('.ffx');
+ inp.addEventListener('input',()=>{x.hidden=!inp.value;clearTimeout(FF.t);FF.t=setTimeout(()=>ACT.netSearch(),320)});
+ inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){clearTimeout(FF.t);ACT.netSearch();inp.blur()}});
+ setTimeout(()=>{try{inp.focus()}catch(_){}},250)};
+ACT.ffClear=()=>{const i=$('#nq');if(!i)return;i.value='';i.focus();$('#nres').innerHTML=hint('Type a username to find people on Vynk. You can chat with anyone you find.');const x=document.querySelector('.ffx');if(x)x.hidden=true};
+ACT.netSearch=async()=>{const i=$('#nq');if(!i)return;const q=(i.value||'').trim().toLowerCase().replace(/[^a-z0-9_]/g,'');const el=$('#nres');if(!el)return;
+ if(!q){el.innerHTML=hint('Type a username to find people on Vynk. You can chat with anyone you find.');return}
+ const my=++FF.seq;el.innerHTML=`<div class="ffh"><p>Searching…</p></div>`;
+ try{const r=await sb('/rest/v1/profiles?select=id,username,name,avatar,plan,plan_until&username=ilike.'+q+'*&limit=20');if(!r.ok)throw 0;const a=(await r.json()).filter(x=>x.id!==NET.s.uid);if(my!==FF.seq||!$('#nres'))return;
+  a.forEach(x=>FF.res[x.id]=x);
+  $('#nres').innerHTML=a.length?`<div class="ffl">${a.length===1?'1 PERSON':a.length+' PEOPLE'}</div>`+a.map(row).join(''):hint('No one found for <b>@'+esc(q)+'</b>.<br>Check the spelling and try again.','user')}
+ catch(e){if(my===FF.seq&&$('#nres'))$('#nres').innerHTML=hint('Could not search. Check your internet and try again.','x')}};
+ACT.fpView=async id=>{const x=FF.res[id]||{id,username:'',name:''};
+ const draw=(q,full)=>{const priv=!!q.is_private;const info=[];
+  if(full&&!priv){if(q.city)info.push(['pin','City',esc(q.city)]);if(q.website)info.push(['globe','Website',esc(q.website)]);}
+  if(q.created_at)info.push(['clock','On Vynk since',esc(new Date(q.created_at).toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'}))]);
+  const inChat=chats.some(c=>c.id==='u:'+id);
+  return `<div class="vbb"><div class="fph">${avX(q,q.name||q.username,'lg')}<h3>${esc(q.name||q.username)}${bdg(planOf(q))}</h3><div class="fpu">@${esc(q.username)}</div>${full&&!priv&&q.about?`<p class="fpa">${esc(q.about)}</p>`:''}${priv?'<p class="fpa">This account is private.</p>':''}</div>
+   <div class="fpb"><button class="btn" data-a="fpMsg" data-v="${esc(id)}">${inChat?'Open chat':'Message'}</button></div>
+   ${info.length?`<div class="fpg">${info.map(r=>`<div class="fpi"><span class="fpt">${ic(r[0],18)}</span><span class="fpl">${r[1]}</span><span class="fpv">${r[2]}</span></div>`).join('')}</div>`:''}
+   ${full?'':'<div class="ffh" style="padding:18px"><p>Loading details…</p></div>'}</div>`};
+ const e=mk('fpp','Profile','');const put=(q,f)=>{const b=e.querySelector('.vbb');if(b)b.remove();e.insertAdjacentHTML('beforeend',draw(q,f))};
+ put(x,false);
+ try{const r=await sb('/rest/v1/profiles?select=id,username,name,about,avatar,city,website,plan,plan_until,created_at,is_private&id=eq.'+id);const a=await r.json();if(a&&a[0]&&document.getElementById('fpp'))put(a[0],true);else if(document.getElementById('fpp'))put(x,true)}catch(_){if(document.getElementById('fpp'))put(x,true)}};
+ACT.fpMsg=id=>{document.getElementById('fpp')?.remove();ACT.netOpen(id)};
+const _no=ACT.netOpen;ACT.netOpen=function(){document.getElementById('fpp')?.remove();document.getElementById('ffp')?.remove();return _no.apply(this,arguments)};
+const _nb=window.nativeBack;window.nativeBack=function(){const p=document.getElementById('fpp');if(p){p.remove();return true}return _nb.apply(this,arguments)};
+const css=`.ffpage.scrim{position:absolute;inset:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;background:var(--bg)!important;backdrop-filter:none;padding:0;z-index:9100}
+#fpp.vbpage{z-index:9400}
+.ffs{margin:6px 16px 8px;height:46px;border-radius:14px;background:var(--surface2);display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;color:var(--muted)}.ffs input{flex:1;min-width:0;height:100%;border:0;background:transparent;color:var(--ink);font:500 16px inherit;outline:none}.ffx{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.ffl{font-size:11.5px;font-weight:700;letter-spacing:.12em;color:var(--muted);padding:12px 20px 4px}
+.ffr{display:flex;align-items:center;gap:14px;width:100%;padding:10px 20px;text-align:left;background:none;color:var(--ink)}.ffr:active{background:var(--surface2)}
+.ffr .av{width:48px!important;height:48px!important;margin:0!important;font-size:18px}
+.ffm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ffm b{font-size:16px;font-weight:650;display:flex;align-items:center;gap:5px}.ffm small{font-size:13.5px;color:var(--muted)}
+.fft{font-style:normal;font-size:11.5px;font-weight:650;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:3px 9px}.ffc{color:var(--muted)}
+.ffh{display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 36px;text-align:center;color:var(--muted)}.ffh p{margin:0;font-size:14.5px;line-height:1.5}
+.fph{display:flex;flex-direction:column;align-items:center;padding:18px 24px 6px;text-align:center}.fph .av.lg{width:104px!important;height:104px!important;font-size:42px;margin:0 0 14px!important}
+.fph h3{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:6px}.fpu{color:var(--muted);font-size:15px;margin-top:3px}.fpa{margin:12px 0 0;font-size:15px;line-height:1.5;max-width:300px}
+.fpb{padding:16px 20px 6px}.fpg{margin:12px 20px;background:var(--surface2);border-radius:18px;overflow:hidden}.fpi{display:flex;align-items:center;gap:12px;padding:13px 16px}.fpi+.fpi{border-top:1px solid var(--line)}
+.fpt{color:var(--muted);display:grid}.fpl{font-size:14px;color:var(--muted)}.fpv{margin-left:auto;font-size:14.5px;font-weight:600;text-align:right;word-break:break-word}`;
+const st=document.createElement('style');st.id='ff39';st.textContent=css;document.head.appendChild(st);
+})();
 </script>
 </body></html>
