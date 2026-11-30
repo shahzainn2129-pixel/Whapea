@@ -1653,28 +1653,28 @@ function readImg(f,maxPx,q,cb){const r=new FileReader();r.onload=()=>{const im=n
 function wpCrop(f,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const W=1080,H=Math.max(1500,Math.min(2400,Math.round(W*(innerHeight||800)/(innerWidth||400)))),cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.imageSmoothingQuality='high';const k=Math.max(W/im.width,H/im.height),w=im.width*k,h=im.height*k;x.drawImage(im,(W-w)/2,(H-h)/2,w,h);let q=.9,u=cv.toDataURL('image/jpeg',q);while(u.length>650000&&q>.5){q-=.08;u=cv.toDataURL('image/jpeg',q)}cb(u)};im.onerror=()=>toast('Could not open this photo');im.src=r.result};r.readAsDataURL(f)}
 function blobToData(b,mime){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res('data:'+mime+';base64,'+String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)})}
 function vprog(txt){let e=$('#vprog');if(txt===null){if(e)e.remove();return}if(!e){e=document.createElement('div');e.id='vprog';e.className='vprog';phone.append(e)}e.textContent=txt}
-async function prepVideo(f,onp){
+async function prepVideo(f,onp,lim){const LIM=lim||(isPlus()?121:61);
   if((f.type==='video/mp4'||f.type==='video/webm')&&f.size<(isPlus()?2800000:1500000)){
     const d=await blobToData(f,f.type);
     if(okVid(d)){const u=URL.createObjectURL(f),v=document.createElement('video');v.src=u;v.preload='metadata';
       const D=await new Promise(res=>{v.onloadedmetadata=()=>res(v.duration);v.onerror=()=>res(0)});URL.revokeObjectURL(u);
-      if(D&&D<=(isPlus()?61:31))return{src:d,dur:Math.round(D)}}}
+      if(D&&D<=LIM)return{src:d,dur:Math.round(D)}}}
   if(!window.MediaRecorder)throw new Error('nosup');
   const url=URL.createObjectURL(f),v=document.createElement('video');v.src=url;v.playsInline=true;v.preload='auto';
   await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('open'))});
-  const D=v.duration;if(!isFinite(D)||D>(isPlus()?61:31)){URL.revokeObjectURL(url);throw new Error('long')}
-  const k=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight)),w=Math.max(2,Math.round(v.videoWidth*k/2)*2),h=Math.max(2,Math.round(v.videoHeight*k/2)*2);
+  const D=v.duration;if(!isFinite(D)||D>LIM){URL.revokeObjectURL(url);throw new Error('long')}
+  const k=Math.min(1,(D>60?320:480)/Math.max(v.videoWidth,v.videoHeight)),w=Math.max(2,Math.round(v.videoWidth*k/2)*2),h=Math.max(2,Math.round(v.videoHeight*k/2)*2);
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d'),out=cv.captureStream(24);
   let ac=null;try{ac=new(window.AudioContext||window.webkitAudioContext)();const s=ac.createMediaElementSource(v),d=ac.createMediaStreamDestination();s.connect(d);d.stream.getAudioTracks().forEach(t=>out.addTrack(t));await ac.resume()}catch(e){}
   const mime=['video/webm;codecs=vp8,opus','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime)throw new Error('nosup');
-  const rec=new MediaRecorder(out,{mimeType:mime,videoBitsPerSecond:350000,audioBitsPerSecond:32000}),ch=[];
+  const rec=new MediaRecorder(out,{mimeType:mime,videoBitsPerSecond:Math.max(80000,Math.min(450000,Math.floor(3.1e6*8/D)-36000)),audioBitsPerSecond:32000}),ch=[];
   rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};const done=new Promise(res=>rec.onstop=res);
   rec.start(500);let raf=0;const draw=()=>{cx.drawImage(v,0,0,w,h);if(onp)onp(Math.min(99,Math.round(v.currentTime/D*100)));raf=requestAnimationFrame(draw)};
   v.onended=()=>{cancelAnimationFrame(raf);setTimeout(()=>rec.stop(),250)};
   await v.play();draw();await done;URL.revokeObjectURL(url);try{ac&&ac.close()}catch(e){}
   const d=await blobToData(new Blob(ch,{type:'video/webm'}),'video/webm');if(!okVid(d))throw new Error('big');
   return{src:d,dur:Math.round(D)}}
-function vidErr(e){const m={long:isPlus()?'Videos can be up to 60 seconds':'Videos can be up to 30 seconds. Plus allows 60',big:'This video is too large. Try a shorter clip',nosup:'This phone cannot prepare videos',open:'Could not open this video'}[e&&e.message];toast(m||'Could not prepare this video')}
+function vidErr(e){const m={long:isPlus()?'Videos can be up to 2 minutes':'Videos can be up to 1 minute. Plus allows 2 minutes',big:'This video is too large. Try a shorter clip',nosup:'This phone cannot prepare videos',open:'Could not open this video'}[e&&e.message];toast(m||'Could not prepare this video')}
 function wire(m){
   const o={t:'msg',id:m.id,type:m.type,text:m.text||'',reply:m.reply||null,fwd:!!m.fwd};if(m.once)o.once=1;if(m.inv)o.inv=1;
   if(m.type==='img')o.src=m.src;if(m.type==='voice'){o.src=m.src;o.dur=m.dur}if(m.type==='contact')o.name=m.name;
@@ -1958,7 +1958,7 @@ window.nativeData=(a,raw)=>{
       if(type==='img'){if(!okImg(o.src))return;m.src=o.src}
       if(type==='voice'){if(!okAud(o.src))return;m.src=o.src;m.dur=Math.max(1,Math.min(600,Math.round(+o.dur)||1))}
       if(type==='contact')m.name=cl(o.name,40);
-      if(type==='video'){if(!okVid(o.src))return;const p=Android.mediaSave('r'+Date.now()+Math.random().toString(36).slice(2,7),o.src);if(!p)return;m.src=p;m.dur=Math.max(0,Math.min(31,Math.round(+o.dur)||0))}
+      if(type==='video'){if(!okVid(o.src))return;const p=Android.mediaSave('r'+Date.now()+Math.random().toString(36).slice(2,7),o.src);if(!p)return;m.src=p;m.dur=Math.max(0,Math.min(121,Math.round(+o.dur)||0))}
       if(type==='file'||type==='audio'){if(!okDoc(o.src)||typeof Android.fileSave!=='function')return;const nm=cl(o.name,80)||'file';const ext=((nm.split('.').pop()||'bin').slice(0,5));
         const p=Android.fileSave('d'+Date.now()+Math.random().toString(36).slice(2,7),o.src,ext);if(!p)return;m.src=p;m.name=nm;m.size=cl(o.size,20);m.mime=o.src.slice(5,o.src.indexOf(';'))}
       if(type==='loc'){if(!isFinite(o.lat)||!isFinite(o.lng)||Math.abs(o.lat)>90||Math.abs(o.lng)>180)return;m.lat=+o.lat;m.lng=+o.lng;m.acc=Math.max(0,Math.min(99999,Math.round(+o.acc)||0));m.text='Location'}
@@ -2019,7 +2019,7 @@ if(NATIVE){
     m.status=P[c.cid]&&P[c.cid].range?'sent':'queued';c.msgs.push(m);appendMsg(c,m);
     if(m.status==='sent')sendMsg(c,m)};
   Object.assign(ACT,{
-    attach:()=>sheet('',`<div class="grid4">${[['attPhoto','image','Photo',215],['attVideo','play','Video',330],['attDoc','file','Document',28],['attAudio','music','Audio',330],['attLoc','loc','Location',182],['attEvent','timer','Event',40],['attContact','user','Contact',150],['attPoll','poll','Poll',268],['attOnce','eye','View once',90]].map(([a,i,l,h])=>`<button data-a="${a}"><span class="c" style="--h:${h}">${ic(i,24)}</span>${l}</button>`).join('')}</div><div class="note2">Videos up to 30 seconds. Documents and audio up to 700 KB.</div>`),
+    attach:()=>sheet('',`<div class="grid4">${[['attPhoto','image','Photo',215],['attVideo','play','Video',330],['attDoc','file','Document',28],['attAudio','music','Audio',330],['attLoc','loc','Location',182],['attEvent','timer','Event',40],['attContact','user','Contact',150],['attPoll','poll','Poll',268],['attOnce','eye','View once',90]].map(([a,i,l,h])=>`<button data-a="${a}"><span class="c" style="--h:${h}">${ic(i,24)}</span>${l}</button>`).join('')}</div><div class="note2">Videos up to 1 minute (Plus: 2 minutes). Documents and audio up to 700 KB.</div>`),
     attVideo:()=>{const cid=S.chat;closeSheet();pickFile('video/*',async f=>{
       try{vprog('Preparing video… 0%');const r=await prepVideo(f,p=>vprog('Preparing video… '+p+'%'));
         const id=newId(),path=Android.mediaSave(id,r.src);if(!path){vprog(null);toast('Could not save the video');return}
@@ -2060,7 +2060,7 @@ if(NATIVE){
     stShow:()=>{const m=S.stm,e=$('#stprev');if(!e||!m)return;e.innerHTML=`<div style="padding:0 18px 10px"><div class="stm" style="background:#000;border-radius:14px;overflow:hidden;max-height:260px">${m.kind==='img'?`<img src="${m.src}" alt="Status photo" style="max-height:260px">`:`<video src="${m.src}" controls playsinline style="max-height:260px"></video>`}</div></div>`;
       const t=$('#stt');t.rows=1;t.placeholder='Add a caption';t.style.background='var(--surface2)';t.style.color='var(--ink)';t.style.fontSize='15px';const sw=$('#stsw');if(sw)sw.style.display='none'},
     stPhoto:()=>pickFile('image/*',f=>readImg(f,720,.6,src=>{S.stm={kind:'img',src};ACT.stShow()})),
-    stVideo:()=>pickFile('video/*',async f=>{try{vprog('Preparing video… 0%');const r=await prepVideo(f,p=>vprog('Preparing video… '+p+'%'));vprog(null);S.stm={kind:'video',src:r.src,dur:r.dur};ACT.stShow()}catch(e){vprog(null);vidErr(e)}}),
+    stVideo:()=>pickFile('video/*',async f=>{try{vprog('Preparing video… 0%');const r=await prepVideo(f,p=>vprog('Preparing video… '+p+'%'),isPlus()?61:31);vprog(null);S.stm={kind:'video',src:r.src,dur:r.dur};ACT.stShow()}catch(e){vprog(null);vidErr(e)}}),
     postSt:()=>{const t=($('#stt').value||'').trim(),m=S.stm;if(!t&&!m){toast('Write something first');return}
       const id=newId(),it={id,kind:m?m.kind:'text',text:t,bg:S.stc,t:Date.now(),to:{},ttl:stTtl()};if(S.stcf)it.cf=1;if(S.stpo){const q=($('#spq').value||'').trim(),a1=($('#spa1').value||'').trim(),a2=($('#spa2').value||'').trim();if(q&&a1&&a2){it.poll={q:q.slice(0,60),o:[a1.slice(0,30),a2.slice(0,30)]};it.votes={}}else{toast('Fill the poll question and both options');return}}
       if(m){if(m.kind==='img')it.src=m.src;else{const p=Android.mediaSave(id,m.src);if(!p){toast('Could not save the video');return}it.src=p;it.dur=m.dur;Object.defineProperty(it,'_d',{value:m.src})}}
@@ -2730,7 +2730,7 @@ const ONCE_MS=120000;
 const _pm=pushMsg;
 pushMsg=function(c,m){if(m&&m.from==='me'){c.known=true;if(c.req){c.req=false}if(S.onceNext&&Date.now()-S.onceNext<ONCE_MS&&(m.type==='img'||m.type==='video')){m.once=true;S.onceNext=0}}return _pm.apply(this,arguments)};
 const _at=ACT.attach;ACT.attach=function(){S.onceNext=0;return _at.apply(this,arguments)};
-ACT.attOnce=()=>{closeSheet();sheet('View once',A('onceP','','image','Photo','Disappears after they open it')+A('onceV','','video','Video','Up to 30 seconds'))};
+ACT.attOnce=()=>{closeSheet();sheet('View once',A('onceP','','image','Photo','Disappears after they open it')+A('onceV','','video','Video','Up to 1 minute'))};
 ACT.onceP=()=>{S.onceNext=Date.now();ACT.attPhoto()};
 ACT.onceV=()=>{S.onceNext=Date.now();ACT.attVideo()};
 window.onceHTML=m=>{const t=m.type==='video'?'Video':'Photo';
@@ -4329,7 +4329,7 @@ const css=`.cam9,.pv9{position:fixed;inset:0;z-index:9600;background:#000;color:
 .pv9 .pvs:disabled{opacity:.5}`;
 I.flipcam='<path d="M20 7h-3.5L15 5H9L7.5 7H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1z"/><path d="M9.5 13.5a2.8 2.8 0 0 1 4.6-1.6l.9.9M14.5 12.5a2.8 2.8 0 0 1-4.6 1.6l-.9-.9"/>';const st=document.createElement('style');st.id='cm42';st.textContent=css;document.head.appendChild(st);
 const q=(s,r)=>(r||document).querySelector(s);
-const maxSec=()=>isPlus()?60:30;
+const maxSec=()=>isPlus()?120:60;
 let stream=null,face='environment',rec=null,recT=0,recIv=0,holdT=0,chunks=[];
 function stop(){try{clearInterval(recIv);if(rec&&rec.state!=='inactive'){rec.onstop=null;rec.stop()}}catch(e){}rec=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
 function closeCam(){stop();q('.cam9')?.remove()}
@@ -4368,7 +4368,7 @@ async function open(){
   el.innerHTML=`<video autoplay playsinline muted></video><div class="ct"><button class="cb" aria-label="Close" data-x>${ic('x',22)}</button><span class="rt" id="camT">0:00</span><span style="width:42px"></span></div><div class="cbm"><div class="hint">Tap for photo, hold for video</div><div class="row"><button class="gal" aria-label="Gallery" data-g>${ic('image',22)}</button><button class="shut" aria-label="Shutter"><i></i></button><button class="cb" aria-label="Flip camera" data-f>${ic('flipcam',22)}</button></div></div>`;
   (phone||document.body).append(el);const vid=q('video',el);
   const start=async()=>{if(stream){stream.getTracks().forEach(t=>t.stop())}
-    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:1280},height:{ideal:720}},audio:false});vid.srcObject=stream;vid.classList.toggle('mir',face==='user');await vid.play().catch(()=>{})}
+    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:maxSec()>60?640:1280},height:{ideal:maxSec()>60?360:720}},audio:false});vid.srcObject=stream;vid.classList.toggle('mir',face==='user');await vid.play().catch(()=>{})}
     catch(e){closeCam();toast('Could not open the camera');}};
   await start();if(!stream)return;
   q('[data-x]',el).onclick=closeCam;
@@ -4381,7 +4381,7 @@ async function open(){
     let tr=[...stream.getTracks()];
     if(typeof Android.micOk!=='function'||Android.micOk()){try{const a=await navigator.mediaDevices.getUserMedia({audio:true});a.getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}}
     const mime=['video/webm;codecs=vp8,opus','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime){toast('This phone cannot record video here');return}
-    const sec=maxSec(),vb=Math.min(700000,Math.floor(3.1e6*8/sec)-40000);
+    const sec=maxSec(),vb=Math.max(90000,Math.min(700000,Math.floor(3.1e6*8/sec)-40000));
     chunks=[];rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:vb,audioBitsPerSecond:32000});
     rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
     rec.onstop=async()=>{const dur=Math.max(1,Math.round((Date.now()-recT)/1000));const blob=new Blob(chunks,{type:'video/webm'});closeCam();
