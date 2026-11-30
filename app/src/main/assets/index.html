@@ -4479,5 +4479,80 @@ const _dcR=drawComp;drawComp=function(){const r=_dcR.apply(this,arguments);try{c
 /* live waves while a voice message plays */
 setInterval(()=>{try{document.querySelectorAll('.voice').forEach(v=>{const b=v.querySelector('.pp'),on=b&&S.playing&&String(b.dataset.v)===String(S.playing);v.classList.toggle('playing',!!on)})}catch(e){}},250);
 })();
+(function(){const st=document.createElement('style');st.textContent='.stp,.sted,.stvo{z-index:9050!important}html body .scrim:not(.vbpage):not(.pop39){z-index:9300}';document.head.append(st)})();
+/* ===== 9.43 message selection: top action bar, floating reactions, dropdown (like WhatsApp) ===== */
+(function(){
+const q=s=>document.querySelector(s);
+if(!q('#ms43')){const st=document.createElement('style');st.id='ms43';st.textContent=`
+.mrow{position:relative}
+.msgs{overflow-x:hidden}html body .pop39.dlg43 .popc.sheet{left:24px!important;right:24px!important;top:50%!important;transform:translateY(-50%)!important;max-width:none!important}.mrow.msel::before{content:"";position:absolute;left:-100vw;right:-100vw;top:-2px;bottom:-2px;background:rgba(127,127,127,.32);z-index:0;pointer-events:none}
+.mrow.msel .b{z-index:1}
+.msb43{position:absolute;left:0;right:0;top:0;z-index:60;display:flex;align-items:center;gap:2px;padding:8px 6px 8px 4px;background:var(--surface);border-bottom:1px solid var(--line);color:var(--ink)}
+.msb43 b{font-size:20px;font-weight:600;flex:1;padding-left:10px}
+.msb43 .ib{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;color:var(--ink)}
+.rxb43{position:absolute;z-index:61;left:10px;display:flex;align-items:center;gap:2px;padding:6px 8px;background:var(--surface);border:1px solid var(--line);border-radius:30px;box-shadow:0 6px 20px rgba(0,0,0,.28);animation:up .16s ease-out}
+.rxb43 button{font-size:25px;line-height:1;padding:5px 6px;border-radius:50%}
+.rxb43 button.pl{width:34px;height:34px;padding:0;display:grid;place-items:center;background:var(--surface2);color:var(--ink);font-size:20px}
+.rxg43{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:8px 10px}.rxg43 button{font-size:26px;padding:8px 0}
+`;document.head.append(st)}
+I.copyF=I.copyF||'<path fill="currentColor" stroke="none" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>';
+I.replyF=I.replyF||'<path fill="currentColor" stroke="none" d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/>';
+I.fwdF=I.fwdF||'<path fill="currentColor" stroke="none" d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/>';
+function popup(html){document.querySelectorAll('.pop39').forEach(e=>e.remove());const e=document.createElement('div');e.className='scrim pop39';e.innerHTML=`<div class="popc sheet">${html}</div>`;(phone||document.body).append(e);e.addEventListener('click',ev=>{if(ev.target===e)closeSheet()});return e}
+const sel=()=>S.msel&&S.msel.size?S.msel:null;
+const rows=()=>[...document.querySelectorAll('.mrow .b[data-lpm]')];
+const find=id=>{const c=chatOf(S.chat);return c&&c.msgs.find(m=>String(m.id)===String(id))};
+function paint(){const sl=sel();rows().forEach(b=>{b.closest('.mrow').classList.toggle('msel',!!sl&&sl.has(String(b.dataset.lpm)))})}
+function clear(){S.msel=null;document.querySelectorAll('.msb43,.rxb43').forEach(e=>e.remove());paint()}
+function ui(){document.querySelectorAll('.msb43,.rxb43').forEach(e=>e.remove());const sl=sel();paint();if(!sl)return;
+  const head=q('#chh'),par=head&&head.parentElement;if(!par){S.msel=null;return}
+  if(getComputedStyle(par).position==='static')par.style.position='relative';
+  const ids=[...sl],ms=ids.map(find).filter(Boolean),one=ms.length===1,m=ms[0];if(!m){clear();return}
+  const txt=ms.every(x=>x.type==='text'&&!x.deleted);
+  const B=(a,i,l)=>`<button class="ib" data-a="${a}" aria-label="${l}">${ic(i,22)}</button>`;
+  let h=B('msClose','back','Back')+`<b>${sl.size}</b>`;
+  if(one)h+=B('msReply','replyF','Reply');
+  h+=B('msDel','trashF','Delete');
+  if(txt)h+=B('msCopy','copyF','Copy');
+  if(one&&m.type!=='call')h+=B('msFwd','fwdF','Forward');
+  if(one&&!txt)h+=B('msPin','pinF','Pin');
+  if(one)h+=B('msMore','moreF','More');
+  const bar=document.createElement('div');bar.className='msb43';bar.innerHTML=h;par.append(bar);bar.style.height=head.offsetHeight+'px';
+  if(one&&!m.deleted){const rw=rows().find(b=>String(b.dataset.lpm)===String(m.id));if(rw){const pr=par.getBoundingClientRect(),rr=rw.getBoundingClientRect();
+    const rx=document.createElement('div');rx.className='rxb43';rx.innerHTML=RXOK.slice(0,6).map(e=>`<button data-a="msReact" data-v="${e}">${e}</button>`).join('')+`<button class="pl" data-a="msRxMore" aria-label="More reactions">${ic('plus',20)}</button>`;par.append(rx);
+    let top=rr.top-pr.top-rx.offsetHeight-6;const lo=head.offsetHeight+4;if(top<lo)top=Math.min(rr.bottom-pr.top+6,par.clientHeight-rx.offsetHeight-8);
+    rx.style.top=top+'px';if(m.from==='me')rx.style.left='auto',rx.style.right='10px'}}}
+function start(id){S.msel=new Set([String(id)]);try{document.activeElement&&document.activeElement.blur()}catch(_){}ui()}
+function toggle(id){id=String(id);const s=S.msel;s.has(id)?s.delete(id):s.add(id);if(!s.size)S.msel=null;ui()}
+const _msg=ACT.msg;
+ACT.msg=function(v){const m=find(v);if(!m||m.deleted)return _msg.apply(this,arguments);start(v)};
+document.addEventListener('click',e=>{if(!sel())return;const b=e.target.closest&&e.target.closest('.mrow .b[data-lpm]');if(!b)return;e.stopPropagation();e.preventDefault();toggle(b.dataset.lpm)},true);
+const _dm=drawMsgs;drawMsgs=function(){const r=_dm.apply(this,arguments);try{if(sel()&&q('.msb43')){paint()}}catch(_){}return r};
+{const _cc=ACT.closeChat;ACT.closeChat=function(){S.msel=null;return _cc.apply(this,arguments)}}
+const nb=window.nativeBack;window.nativeBack=function(){if(sel()){clear();return true}return nb?nb.apply(this,arguments):false};
+const one=()=>{const s=sel();return s&&s.size===1?[...s][0]:null};
+Object.assign(ACT,{
+ msClose:()=>clear(),
+ msReply:()=>{const id=one();if(!id)return;clear();ACT.replyTo(id)},
+ msCopy:async()=>{const ms=[...sel()||[]].map(find).filter(Boolean).sort((a,b)=>a.t-b.t);clear();try{await copyText(ms.map(m=>m.text).join('\n'));toast('Copied')}catch(e){toast('Could not copy')}},
+ msFwd:()=>{const id=one();if(!id)return;clear();ACT.fwdPick(id)},
+ msPin:()=>{const id=one();if(!id)return;clear();ACT.pinMsg(id)},
+ msReact:v=>{const id=one();if(!id)return;clear();ACT.react(id+'|'+v)},
+ msRxMore:()=>{const id=one();if(!id)return;const e=window.mkPage38('React',`<div class="rxg43">${EMO.slice(0,140).map(x=>`<button data-a="msReact2" data-v="${id}|${x}">${x}</button>`).join('')}</div>`)},
+ msReact2:v=>{clear();closeSheet();ACT.react(v)},
+ msDel:()=>{const ids=[...sel()||[]],ms=ids.map(find).filter(Boolean);if(!ms.length)return;const all=ms.every(m=>m.from==='me'&&!m.deleted);
+  popup(`<div style="padding:16px 20px 6px;font-weight:600;font-size:17px">Delete ${ms.length>1?ms.length+' messages':'message'}?</div>`+`<button class="act" data-a="msDelMe" data-v="">${ic('trash')}<span class="grow">Delete for me</span></button>`+(all?`<button class="act" data-a="msDelAll" data-v="">${ic('trash')}<span class="grow">Delete for everyone</span></button>`:'')+`<button class="act" data-a="closeSheet" data-v=""><span class="grow">Cancel</span></button>`).classList.add('dlg43')},
+ msDelMe:()=>{const ids=new Set([...sel()||[]]);const c=chatOf(S.chat);c.msgs=c.msgs.filter(m=>!ids.has(String(m.id)));clear();closeSheet();drawMsgs(false);render();persistSoon()},
+ msDelAll:()=>{const ids=[...sel()||[]];const c=chatOf(S.chat);ids.forEach(id=>{const m=find(id);if(m&&m.from==='me'&&!m.deleted){netSend(c,{t:'del',id:m.id});Object.assign(m,{deleted:true,text:'',type:'text',rx:{},star:false})}});clear();closeSheet();drawMsgs(false);render();persistSoon();toast('Deleted for everyone')},
+ msStar:()=>{const id=one();const m=id&&find(id);if(!m)return;closeSheet();clear();m.star=!m.star;drawMsgs(false);toast(m.star?'Starred':'Unstarred')},
+ msQr:()=>{const id=one();const m=id&&find(id);if(!m)return;closeSheet();clear();ACT.qrAdd();setTimeout(()=>{const t=document.getElementById('qrt');if(t)t.value=(m.text||'').slice(0,400)},60)},
+ msEdit:()=>{const id=one();if(!id)return;closeSheet();clear();ACT.editMsg(id)},
+ msInfo:()=>{const id=one();if(!id)return;closeSheet();clear();ACT.info(id)},
+ msRep:()=>{const c=chatOf(S.chat);closeSheet();clear();if(c&&c.type==='dm'&&typeof ACT.cm_report==='function')ACT.cm_report(c.id)},
+ msMore:()=>{const id=one();const m=id&&find(id);if(!m)return;const own=m.from==='me',c=chatOf(S.chat),txt=m.type==='text';
+  const R=(a,i,l)=>`<button class="act" data-a="${a}" data-v="">${ic(i)}<span class="grow">${l}</span></button>`;
+  popup((own&&txt&&Date.now()-m.t<15*MIN?R('msEdit','edit','Edit'):'')+R('msStar','star',m.star?'Unstar':'Star')+(txt?R('msPin','pin',c.pin===m.id?'Unpin':'Pin'):'')+(own?R('msInfo','info','Message info'):'')+(txt&&typeof ACT.qrAdd==='function'&&ME.biz?R('msQr','chat','Add quick reply'):'')+(c&&c.type==='dm'&&NATIVE?R('msRep','warn','Report'):''))}
+});
+})();
 </script>
 </body></html>
