@@ -4278,7 +4278,7 @@ new MutationObserver(m=>{for(const x of m)for(const n of x.addedNodes)if(n.nodeT
 /* ---------- 9.40: automatic text contrast ---------- */
 (()=>{
 const SKIP=/(^|\s)(splash|ob2|lockv|callv|call|cam|camv|viewer|story|stv|sv|mv|wallpaper|msgs|qrbox|nav|av|avx|cam9|pv9)(\s|$)/;
-const rgb=c=>{const m=(c||'').match(/[\d.]+/g);if(!m||m.length<3)return null;return{r:+m[0],g:+m[1],b:+m[2],a:m[3]===undefined?1:+m[3]}};
+const rgb=c=>{c=c||'';const sr=/^color\(srgb/.test(c);if(!sr&&!/^rgba?\(/.test(c))return null;const m=c.match(/-?[\d.]+(?:e-?\d+)?/g);if(!m||m.length<3)return null;const k=sr?255:1;return{r:+m[0]*k,g:+m[1]*k,b:+m[2]*k,a:m[3]===undefined?1:+m[3]}};
 const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b)};
 const cr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
 function bgOf(el){let e=el;while(e&&e.nodeType===1){const cs=getComputedStyle(e);const bi=cs.backgroundImage;
