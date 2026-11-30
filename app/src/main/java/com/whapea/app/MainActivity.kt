@@ -387,6 +387,12 @@ class MainActivity : ComponentActivity() {
         fun recLevel(): Int = VoiceNote.level()
 
         @JavascriptInterface
+        fun recPause(): Boolean = VoiceNote.pause()
+
+        @JavascriptInterface
+        fun recResume(): Boolean = VoiceNote.resume()
+
+        @JavascriptInterface
         fun recStop(cancel: Boolean): String {
             if (cancel) { VoiceNote.cancel(); return "" }
             return VoiceNote.stop() ?: ""

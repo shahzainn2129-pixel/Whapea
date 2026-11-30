@@ -19,6 +19,17 @@ object VoiceNote {
     private var rec: MediaRecorder? = null
     private var file: File? = null
     private var t0 = 0L
+    private var pausedMs = 0L
+    private var pauseAt = 0L
+
+    fun pause(): Boolean = try { rec?.pause(); pauseAt = System.currentTimeMillis(); true } catch (e: Exception) { false }
+
+    fun resume(): Boolean = try {
+        rec?.resume()
+        if (pauseAt > 0) pausedMs += System.currentTimeMillis() - pauseAt
+        pauseAt = 0L
+        true
+    } catch (e: Exception) { false }
 
     @Suppress("DEPRECATION")
     fun start(ctx: Context): Boolean {
@@ -35,7 +46,7 @@ object VoiceNote {
             r.setOutputFile(f.absolutePath)
             r.prepare()
             r.start()
-            rec = r; file = f; t0 = System.currentTimeMillis()
+            rec = r; file = f; t0 = System.currentTimeMillis(); pausedMs = 0L; pauseAt = 0L
             true
         } catch (e: Exception) {
             cancel()
@@ -53,7 +64,9 @@ object VoiceNote {
         return try {
             r.stop()
             r.release()
-            val secs = ((System.currentTimeMillis() - t0) / 1000).toInt().coerceAtLeast(1)
+            val now = System.currentTimeMillis()
+            val extra = if (pauseAt > 0) now - pauseAt else 0L
+            val secs = ((now - t0 - pausedMs - extra) / 1000).toInt().coerceAtLeast(1)
             val b64 = Base64.encodeToString(f!!.readBytes(), Base64.NO_WRAP)
             f.delete()
             JSONObject().put("src", "data:audio/mp4;base64,$b64").put("dur", secs).toString()
