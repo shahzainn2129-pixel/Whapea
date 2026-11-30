@@ -978,7 +978,7 @@ let _rfq=0;function refresh(){if(_rfq)return;_rfq=requestAnimationFrame(()=>{_rf
 function flushQueue(cid){chats.forEach(c=>{if(chatReach(c)!=='none')c.msgs.forEach(m=>{if(m.from==='me'&&m.status==='queued'){m.status='sent';deliver(c,m)}})});refresh()}
 
 /* ---------- actions ---------- */
-function msgById(id){const c=chatOf(S.chat);return [c,c.msgs.find(m=>m.id===id)]}
+function msgById(id){const c=chatOf(S.chat);return [c,c.msgs.find(m=>m.id===id||String(m.id)===String(id))]}
 function pickFile(accept,cb){const f=document.createElement('input');f.type='file';f.accept=accept;if(window.__cap){f.setAttribute('capture','environment');window.__cap=false}f.style.display='none';document.body.append(f);f.onchange=()=>{if(f.files[0])cb(f.files[0]);f.remove()};f.click()}
 const size=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 function ctxMenu(id){
@@ -2608,7 +2608,7 @@ render();
   else{const v=Math.max(0,Math.min(70,dx));t.el.style.transform='translateX('+v+'px)'}},{passive:true});
  document.addEventListener('touchend',e=>{if(!t)return;const x=e.changedTouches[0],dx=x.clientX-t.x,T=t;t=null;if(!T.on)return;T.el.style.transition='';
   if(T.k==='c'){const open=(T.base+dx)<-W/2;T.el.style.transform=open?'translateX('+(-W)+'px)':'';T.el._open=open;if(!open){const w=T.el.parentNode;setTimeout(()=>{if(!T.el._open)w.classList.remove('swo')},230)}T.el._lp=true;setTimeout(()=>{T.el._lp=false},350)}
-  else{T.el.style.transform='';if(dx>55){const id=T.b.dataset.v;if(id&&ACT.replyTo){try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}ACT.replyTo(id)}}}},{passive:true});
+  else{T.el.style.transform='';if(dx>55){const id=T.b.dataset.lpm||T.b.dataset.v;if(id&&ACT.replyTo&&!S.sel){try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}ACT.replyTo(id)}}}},{passive:true});
 })();
 
 /* ---- v6.1 WhatsApp-style status composer ---- */
