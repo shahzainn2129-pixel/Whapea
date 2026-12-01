@@ -217,6 +217,8 @@ class MainActivity : ComponentActivity() {
         super.onPause()
         Core.uiAttached = false
         js("window.appPause&&appPause()")
+        // A call keeps going while the app is in the background, so keep its notification there.
+        Core.liveName?.let { Core.liveCall(it, true) }
     }
 
     override fun onResume() {
@@ -414,6 +416,12 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun callOngoing(name: String, on: Boolean) { Core.liveCall(name, on) }
+        /** An incoming call reached the screen while Vynk is in the background: ring with Answer and Decline, and open full screen. */
+        @JavascriptInterface
+        fun callIncoming(name: String, on: Boolean) {
+            if (!on) { Core.clearCallNotice(); return }
+            if (!Core.uiAttached) Core.notifyCallFrom(name)
+        }
 
         @JavascriptInterface
         fun callMute(on: Boolean) { CallAudio.muted = on }

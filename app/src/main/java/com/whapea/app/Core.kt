@@ -167,12 +167,15 @@ object Core {
             Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("callAct", act),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
 
+    @Volatile var liveName: String? = null
+
     fun liveCall(name: String, on: Boolean) {
         try {
+            liveName = if (on) name else null
             if (!on) { NotificationManagerCompat.from(app).cancel(LIVE_ID); return }
             val n = NotificationCompat.Builder(app, CH_LIVE)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle(name).setContentText("Vynk call in progress")
+                .setContentTitle(name.ifBlank { "Vynk call" }).setContentText("Ongoing call · tap to return")
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setOngoing(true).setOnlyAlertOnce(true).setUsesChronometer(true)
                 .setContentIntent(callPi(10, "open"))
@@ -191,7 +194,7 @@ object Core {
                 android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
             val n = NotificationCompat.Builder(app, callCh())
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle("Vynk call").setContentText("$who is calling you")
+                .setContentTitle(who).setContentText("Incoming Vynk call")
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
