@@ -733,7 +733,7 @@ function chatsHTML(){
   return `${NATIVE?'':`<div class="searchbar" style="margin:6px 16px 10px">${ic('search',18)}<input id="q" placeholder="Search" value="${esc(S.q)}" autocomplete="off"></div>`}
   <div class="seg2 tabs6 vkc">${f.map(([k,l])=>`<button class="${S.filter===k?'on':''}" data-a="filter" data-v="${k}">${l}</button>`).join('')}</div>
   ${arch&&!S.q?`<button class="li" data-a="archived"><span class="av sm" style="--h:210;background:var(--surface2);color:var(--muted)">${ic('archive',18)}</span><span class="mid"><span class="nm">Archived</span></span><span class="val">${arch}</span></button>`:''}
-  ${L.length?(()=>{const pn=L.filter(c=>c.pinned);if(!NATIVE||!pn.length||S.q||S.filter!=='all')return L.map(rowHTML).join('');return `<div class="vklbl">${ic('pin',12)} Pinned</div>`+pn.map(rowHTML).join('')+`<div class="vklbl">All chats</div>`+L.filter(c=>!c.pinned).map(rowHTML).join('')})():`<div class="empty"><b>No chats here</b>Tap the pencil icon to find someone by username and start chatting.</div>`}
+  ${L.length?(()=>{const pn=L.filter(c=>c.pinned);if(!NATIVE||!pn.length||S.q||S.filter!=='all')return L.map(rowHTML).join('');return `<div class="vklbl">${ic('pin',12)} Pinned</div>`+pn.map(rowHTML).join('')+`<div class="vklbl">All chats</div>`+L.filter(c=>!c.pinned).map(rowHTML).join('')})():`${window.emptyChats?emptyChats():''}`}
   ${adsHTML('chats')}<div style="height:30px"></div>`}
 function rowHTML(c){
   const m=last(c),n=c.unread,r=chatReach(c),un=!!(n||c.mk);
@@ -3997,7 +3997,7 @@ html .mrow .b .filec .fi.callfi{background:var(--ink)!important;color:var(--bg)!
   try{await rpc('send_feedback',{p_msg:m,p_ver:'9.43'});closeSheet();toast('Sent to customer service')}catch(e){toast(/limit/.test(String(e&&e.message))?'Too many messages. Try later':'Could not send. Check internet')}};
  {const o=ACT.verifySend;ACT.verifySend=async function(){const g=i=>($('#'+i)?.value||'').trim();const sn={name:g('vfn'),reason:g('vfr'),email:g('vfe'),website:g('vfw'),social1:g('vfs1'),social2:g('vfs2'),category:g('vfc'),country:g('vfco'),city:g('vfci'),followers:g('vff'),type:window._vft||'Individual'};
    const r=await o.apply(this,arguments);
-   if(sn.name&&!document.querySelector('#vfn')){SET.vfForm=Object.assign({ref:mkRef(),t:Date.now(),user:(NET.s&&(NET.s.user||NET.s.username))||ME.user||''},sn);persistSoon();setTimeout(()=>ACT.vfOpen(),700)}
+   if(sn.name&&!document.querySelector('#vfn')){SET.vfForm=Object.assign({ref:mkRef(),t:Date.now(),user:(NET.s&&(NET.s.user||NET.s.username))||ME.user||''},sn);persistSoon();setTimeout(()=>ACT.vfDone(),500)}
    return r}}
  {const o=ACT.verifyReq;ACT.verifyReq=async function(){const r=await o.apply(this,arguments);try{const e=document.querySelector('#vrfp .vbb'),st=e&&e.querySelector('.vgst');if(e&&st&&SET.vfForm&&!e.querySelector('#vfrow'))st.insertAdjacentHTML('afterend','<div id="vfrow" class="vbcard" style="margin-top:12px"><button class="cirow" data-a="vfOpen">'+ic('file',22)+'<span class="grow">Application form<small>Download it or send it to customer service</small></span></button></div>')}catch(_){}return r}}
  window.vfDraw=draw;
@@ -4613,6 +4613,79 @@ ACT.catAdd=()=>{S.bzImg='';window.mkPage38('New item',`<div class="p43"><div cla
  <div class="vbsec">Details</div><div class="card43">${F('bzn','Item name','For example Lawn suit',' ',60).replace('value=" "','value=""')}${F('bzr','Price','Rs 1500','',30)}${F('bzs','Description','Fabric, size, colour (optional)','',200,1)}</div>
  <button class="btn" data-a="catSave">Add to catalogue</button></div>`)};
 {const o=ACT.catImg;ACT.catImg=()=>pickFile('image/*',f=>itemPhoto(f,u=>{if(!u){toast('Picture too big, try another');return}S.bzImg=u;const e=$('#bzis'),p=$('#bzph');if(p){p.style.backgroundImage='url("'+u+'")';if(e)e.parentNode.querySelectorAll('svg').forEach(x=>x.remove());if(e)e.textContent=''}}))}
+})();
+/* ===== 9.43 pages: options as full pages, group/broadcast pickers, empty states, gold badge ===== */
+(function(){
+const q=s=>document.querySelector(s);
+if(!q('#pg43')){const st=document.createElement('style');st.id='pg43';st.textContent=`
+.vb.gold .vbs path[fill="#2a80f5"],#vrfp .vbs path[fill="#2a80f5"]{fill:#e0a800}
+.vb.gold .vbs path[stroke="#fff"],#vrfp .vbs path[stroke="#fff"]{stroke:#fff}
+.vgold .vbs path[fill="#2a80f5"]{fill:#fff!important}.vgold .vbs path[stroke="#fff"]{stroke:#b36b00!important}
+.gp43{padding:6px 16px 0}.vbpage .sheet>.bzit{margin:0 16px}.gp43 .btn{margin-left:0;margin-right:0}.em43{display:flex;flex-direction:column;align-items:center;text-align:center;padding:56px 32px 0;gap:6px}
+.em43 .ei{width:64px;height:64px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;margin-bottom:8px;color:var(--ink)}
+.em43 b{font-size:18px}.em43 p{margin:0;color:var(--muted);font-size:14px;line-height:1.5;max-width:300px}
+.em43 .btn{margin-top:14px;width:auto;padding:12px 26px}
+.pk43{padding-bottom:110px}
+.pk43 .gn{margin:6px 16px 0;display:flex;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:6px 14px}
+.pk43 .gn input{flex:1;background:none;border:0;outline:0;color:var(--ink);font:inherit;font-size:16px;padding:10px 0}
+.pk43 .sr{margin:12px 16px 4px;display:flex;align-items:center;gap:10px;background:var(--surface2);border-radius:14px;padding:0 14px;color:var(--muted)}
+.pk43 .sr input{flex:1;background:none;border:0;outline:0;color:var(--ink);font:inherit;font-size:15px;padding:12px 0}
+.pk43 .hd{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 6px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.pk43 .hd button{font-size:13px;font-weight:600;color:var(--ink);text-transform:none;letter-spacing:0;padding:4px 0}
+.pk43 .rw{display:flex;align-items:center;gap:14px;padding:9px 20px;cursor:pointer}
+.pk43 .rw:active{background:var(--surface2)}
+.pk43 .rw .tx{flex:1;min-width:0}.pk43 .rw .tx b{display:block;font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pk43 .rw .tx small{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk43 .rw input{position:absolute;opacity:0;pointer-events:none}
+.pk43 .ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;color:var(--bwi)}
+.pk43 input:checked+.ck{background:var(--ink);border-color:var(--ink)}.pk43 input:checked+.ck::after{content:"";width:6px;height:11px;border:solid var(--bg);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.pk43 .ft{position:sticky;bottom:0;margin-top:14px;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.pk43 .ft textarea{width:100%;min-height:64px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);padding:12px;font:inherit;resize:none}
+.pk43 .ft .btn{width:100%;margin:0}#vrfp .vbcta:not(.alt){background:#e0a800!important;color:#201600!important}.ok43{display:flex;flex-direction:column;align-items:center;text-align:center;padding:44px 28px 8px;gap:8px}.ok43 .ci{width:76px;height:76px;border-radius:50%;background:#e0a800;display:grid;place-items:center;color:#201600;margin-bottom:10px}.ok43 h2{margin:0;font-size:22px}.ok43 p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5;max-width:320px}.ok43 .rf{margin-top:14px;padding:10px 16px;border-radius:14px;background:var(--surface2);font-size:14px}.ok43 .rf b{letter-spacing:.04em}.pk43 .ft .btn[disabled]{opacity:.45}
+.pk43 .nt{padding:6px 20px 0;color:var(--muted);font-size:13px;line-height:1.5}
+`;document.head.append(st)}
+/* options always open as pages (bottom sheets kept for short confirmations and pickers) */
+const KEEP=/\?$|^(What|Delete|Report|View once|Video call|Call|Switch|Use fingerprint|Update available|Allow Vynk|Restore|Reset password|New password|Enter the code|Owner sign-in|Choose a username|Recovery question|Protect|Call options|Forward to|Send invitation|Schedule|Order #|New status|Stickers|Share |Message info$)/i;
+{const o=sheet;sheet=function(title,html){const t=String(title||'');if(!t||KEEP.test(t)||document.querySelector('.cam9,.pv9,.callv,.lockv'))return o.apply(this,arguments);return window.mkPage38(t,'<div class="gp43">'+html+'</div>')}}
+/* pages stack: back closes only the top page */
+{const vc=ACT.vbClose;ACT.vbClose=function(v){if(v==='pg38'||v==='bc39'){const a=document.querySelectorAll('.pg38');if(a.length){a[a.length-1].remove();return}}return vc.apply(this,arguments)}}
+{const mk=window.mkPage38;window.mkPage38=function(title,html){const e=mk.apply(this,arguments);return e}}
+const mkp=document.querySelector('#nothing');
+/* stacking: mkPage no longer removes older pages */
+(function(){const src=window.mkPage38;window.mkPage38=function(title,html){const keep=[...document.querySelectorAll('.pg38')];keep.forEach(e=>{e.dataset.keep='1';e.classList.remove('pg38');e.classList.add('pg38k')});const e=src.apply(this,arguments);keep.forEach(k=>{k.classList.add('pg38');k.classList.remove('pg38k');k.removeAttribute('data-keep')});keep.forEach(k=>{if(!k.isConnected)phone.append(k)});phone.append(e);return e}})();
+/* empty chat list */
+window.emptyChats=function(){const f=S.filter,qq=(S.q||'').trim();
+ const box=(i,t,p,btn)=>`<div class="em43"><span class="ei">${ic(i,28)}</span><b>${t}</b><p>${p}</p>${btn||''}</div>`;
+ if(qq)return box('search','No results','Nothing matches “'+esc(qq)+'”. Check the spelling or try another name.');
+ if(f==='groups')return box('users','No groups yet','Create a group to chat with several people at once.',`<button class="btn" data-a="newGroup">New group</button>`);
+ if(f==='fav')return box('star','No favourites yet','Select a chat, tap the ⋮ menu and choose Add to favourites.');
+ if(f==='unread')return box('chat','No unread chats','You are all caught up.');
+ return box('chat','No chats yet',`Tap the ${ic('useradd',16)} button to find someone by username and start chatting.`)};
+/* picker page shared by New group and Broadcast */
+const people=()=>Object.keys(P).filter(k=>!(NET.s&&k==='u:'+NET.s.uid)&&P[k]&&P[k].name&&!(chatOf&&(chats.find(c=>c.cid===k)||{}).blocked));
+const row=(k)=>{const p=P[k];return `<label class="rw" data-n="${esc((p.name||'').toLowerCase())}">${av(p.hue,p.name,'sm')}<span class="tx"><b>${esc(p.name)}</b><small>${esc(p.user?'@'+p.user:(p.about||''))}</small></span><input type="checkbox" class="gm" value="${esc(k)}"><span class="ck"></span></label>`};
+function wire(e,btnId,label){const upd=()=>{const n=e.querySelectorAll('.gm:checked').length,b=e.querySelector('#'+btnId);if(b){b.disabled=!n;b.textContent=label+(n?' ('+n+')':'')}const c=e.querySelector('#pkc');if(c)c.textContent=n?n+' selected':'Select people'};
+ e.addEventListener('change',upd);upd();
+ const s=e.querySelector('#pks');if(s)s.oninput=()=>{const t=s.value.trim().toLowerCase();e.querySelectorAll('.rw').forEach(r=>r.style.display=!t||r.dataset.n.includes(t)?'':'none')};
+ const a=e.querySelector('#pka');if(a)a.onclick=()=>{const bx=[...e.querySelectorAll('.rw')].filter(r=>r.style.display!=='none').map(r=>r.querySelector('.gm'));const all=bx.every(x=>x.checked);bx.forEach(x=>x.checked=!all);upd()}}
+ACT.newGroup=()=>{closeSheet();const L=people();const e=window.mkPage38('New group',`<div class="pk43"><div class="hd" style="padding-top:8px">Group name</div><div class="gn">${ic('users',20)}<input id="gname" placeholder="For example Family" maxlength="30" autocomplete="off"></div>
+ <div class="hd"><span id="pkc">Select people</span><button id="pka">Select all</button></div><div class="sr">${ic('search',18)}<input id="pks" placeholder="Search" autocomplete="off"></div>
+ ${L.length?L.map(row).join(''):'<div class="nt" style="padding:24px 20px">You have no contacts yet. Start a chat with someone first.</div>'}
+ <div class="nt">Groups work best with 20 to 30 people close together.</div>
+ <div class="ft"><button class="btn" id="mkg" data-a="mkGroup" disabled>Create group</button></div></div>`);wire(e,'mkg','Create group')};
+ACT.broadcast=()=>{closeSheet();const L=people().filter(k=>chats.some(c=>c.cid===k&&c.type==='dm'&&!c.archived));const e=window.mkPage38('Broadcast message',`<div class="pk43"><div class="nt" style="padding-top:8px">Each person receives your message as a normal chat from you. Replies come back to your chat with them.</div>
+ <div class="hd"><span id="pkc">Select people</span><button id="pka">Select all</button></div><div class="sr">${ic('search',18)}<input id="pks" placeholder="Search" autocomplete="off"></div>
+ ${L.length?L.map(row).join(''):'<div class="nt" style="padding:24px 20px">You have no chats yet.</div>'}
+ <div class="ft"><textarea id="bcT" placeholder="Write a message" maxlength="1000"></textarea><button class="btn" id="bcg" data-a="bcSend" disabled>Send</button></div></div>`);wire(e,'bcg','Send')};
+ACT.bcSend=()=>{const e=q('.pk43')&&q('.pk43').closest('.pg38');if(!e)return;const ks=[...e.querySelectorAll('.gm:checked')].map(x=>x.value),txt=(($('#bcT')||{}).value||'').trim();
+ if(!ks.length){toast('Choose at least one person');return}if(!txt){toast('Write a message first');return}
+ let n=0;ks.forEach(k=>{const c=chats.find(x=>x.cid===k&&x.type==='dm');if(!c)return;try{pushMsg(c,M('me',txt,0,{t:Date.now()}));n++}catch(x){}});
+ e.remove();try{render()}catch(x){}persistSoon();toast('Sent to '+n+(n===1?' person':' people'))};
+ACT.mkGroup=()=>{const n=(($('#gname')||{}).value||'').trim(),mem=[...document.querySelectorAll('.pk43 .gm:checked')].map(x=>x.value);if(!n){toast('Enter a group name');$('#gname')&&$('#gname').focus();return}if(!mem.length){toast('Select at least one person');return}
+ const c={id:'g'+uid(),type:'group',name:n,hue:Math.floor(Math.random()*360),members:mem,unread:0,msgs:[M('me','You created the group "'+n+'"',0,{t:Date.now(),status:'read'})]};chats.push(c);closeSheet();openChat(c.id)};
+ACT.vfDone=()=>{const d=SET.vfForm||{};document.querySelectorAll('.pg38').forEach(e=>e.remove());window.mkPage38('Application submitted',`<div class="ok43"><span class="ci">${ic('check',36)}</span><h2>Application submitted</h2><p>The Vynk Community team will review your account and reply within a few days. You will see the result in Get verified.</p>${d.ref?`<div class="rf">Reference <b>${esc(d.ref)}</b></div>`:''}</div><div class="p43" style="padding-top:18px"><button class="btn" data-a="vfOpen">View application copy</button><button class="btn ghost" data-a="vfFin" style="margin-top:10px">Done</button></div>`)};
+ACT.vfFin=()=>{document.querySelectorAll('.pg38').forEach(e=>e.remove())};
+/* verification form: do not stack a second form after submitting */
+{const vs=ACT.verifySend;ACT.verifySend=async function(){const before=!!q('#vrfp');await vs.apply(this,arguments);if(before&&q('#vrfp')&&!q('#vfn')){const b=q('#vrfp .vbb');if(b)b.scrollTop=0}}}
 })();
 </script>
 </body></html>
