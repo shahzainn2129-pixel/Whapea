@@ -1419,7 +1419,10 @@ async function bkOpen(blob,pw){const o=JSON.parse(blob);let raw=new Uint8Array(a
   return JSON.parse(new TextDecoder().decode(raw))}
 function bkScrub(m){let big=false;for(const k in m){const v=m[k];if(typeof v==='string'&&(v.length>20000||v.startsWith('file://'))){big=true;break}}
   if(!big)return m;return{id:m.id,from:m.from,type:'text',text:'[Media is not included in backups]',t:m.t,status:m.status==='queued'?'sent':m.status}}
-function bkData(){return{ME:{...ME},P,calls:calls.slice(0,50),chats:chats.map(c=>({...c,typing:null,find:'',msgs:c.msgs.map(bkScrub)}))}}
+const BKSK=/^(bk|okey|owner|lock|pin|bio|vfForm|navc$)/;
+function bkSet(){const o={};try{for(const k in SET){if(!BKSK.test(k)&&SET[k]!==undefined)o[k]=SET[k]}}catch(e){}return o}
+function bkSig(){try{return chats.map(c=>c.id+':'+c.msgs.length+':'+((c.msgs[c.msgs.length-1]||{}).id||'')).join('|')+'#'+JSON.stringify(bkSet()).length+'#'+(ME.name||'')+(ME.about||'')+(ME.dp?ME.dp.length:0)}catch(e){return String(Date.now())}}
+function bkData(){return{ME:{...ME},SET:bkSet(),P,calls:calls.slice(0,50),chats:chats.map(c=>({...c,typing:null,find:'',msgs:c.msgs.map(bkScrub)}))}}
 async function bkInfo(){try{const r=await sb('/rest/v1/backups?select=updated_at');if(!r.ok)return null;const a=await r.json();return a&&a[0]?a[0].updated_at:null}catch(e){return null}}
 async function netTx(uid,s){
   const plain=s;s=await e2Enc(uid,s);
@@ -3113,18 +3116,25 @@ window.nativeOpenChat=a=>{try{const c=chatOf(a);if(!c)return;if(S.chat!==c.id){i
 /* automatic backup (uses the backup password kept on this phone) and restore offer after login */
 async function bkAutoKey(create){try{const g=async()=>{const r=await sb('/rest/v1/backup_keys?select=k');const a=r.ok?await r.json():[];return a[0]&&a[0].k||null};let k=await g();if(k||!create)return k;
   k=b64(crypto.getRandomValues(new Uint8Array(32)));await sb('/rest/v1/backup_keys',{m:'POST',h:{Prefer:'resolution=ignore-duplicates,return=minimal'},b:{owner:NET.s.uid,k}});return await g()}catch(e){return null}}
-function bkApply(d){const keepName=ME.name,keepDp=ME.dp;Object.assign(ME,d.ME||{});if(!ME.name)ME.name=keepName;if(!ME.dp)ME.dp=keepDp;
-  for(const k in P)delete P[k];Object.assign(P,d.P||{});chats.length=0;chats.push(...d.chats);calls.length=0;calls.push(...(d.calls||[]));
-  E2.ks=null;E2.pk={};E2.dk={};SET.bkUid=NET.s.uid;SET.bkLast=Date.now();BK.ready=true;persistSoon();e2Publish();render()}
+function bkApply(d){const keepName=ME.name,keepDp=ME.dp;const localChats=chats.slice(),localP={...P},localCalls=calls.slice();
+  Object.assign(ME,d.ME||{});if(!ME.name)ME.name=keepName;if(!ME.dp)ME.dp=keepDp;
+  try{const bs=d.SET||{};for(const k in bs){if(!BKSK.test(k))SET[k]=bs[k]}}catch(e){}
+  for(const k in P)delete P[k];Object.assign(P,d.P||{},localP);
+  const key=c=>c.type==='dm'&&c.cid?'d:'+c.cid:'i:'+c.id,map=new Map();(d.chats||[]).forEach(c=>map.set(key(c),c));
+  localChats.forEach(c=>{const b=map.get(key(c));if(!b){map.set(key(c),c);return}const seen=new Set((b.msgs||[]).map(m=>String(m.id)));c.msgs.forEach(m=>{if(!seen.has(String(m.id)))b.msgs.push(m)});b.msgs.sort((x,y)=>(x.t||0)-(y.t||0));if(c.unread)b.unread=c.unread});
+  chats.length=0;chats.push(...map.values());
+  const cs=new Set((d.calls||[]).map(x=>String(x.id)+'|'+x.t));calls.length=0;calls.push(...(d.calls||[]));localCalls.forEach(x=>{if(!cs.has(String(x.id)+'|'+x.t))calls.push(x)});calls.sort((a,b)=>(b.t||0)-(a.t||0));
+  E2.ks=null;E2.pk={};E2.dk={};SET.bkUid=NET.s.uid;SET.bkLast=Date.now();BK.ready=true;persistSoon();e2Publish();try{if(typeof applyTC==='function')applyTC();if(typeof bgApply==='function')bgApply()}catch(e){}render()}
 async function bkAuto(force){if(!NET.s||!NET.s.uid||BK.busy||!chats.length||!E2.sub)return;if(!BK.ready&&SET.bkUid!==NET.s.uid)return;if(!force&&Date.now()-(SET.bkLast||0)<300e3)return;
  const pw=SET.bkPw||await bkAutoKey(true);if(!pw)return;BK.busy=true;
- try{const blob=await bkPack(bkData(),pw);if(blob.length<=5900000){const r=await sb('/rest/v1/backups',{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:{owner:NET.s.uid,blob,updated_at:new Date().toISOString()}});if(r.ok){SET.bkLast=Date.now();SET.bkUid=NET.s.uid;persistSoon()}}}catch(e){}BK.busy=false}
-const _ap=window.appPause;window.appPause=()=>{try{_ap&&_ap()}catch(e){}bkAuto()};
-setInterval(async()=>{if(S.bkAsked||!NATIVE||!NET.s||!NET.s.uid||!E2.sub||S.chat||document.querySelector('.scrim,.authpg,.ob2,.splash'))return;S.bkAsked=true;
- if(SET.bkUid===NET.s.uid){BK.ready=true;return}
- try{const r=await sb('/rest/v1/backups?select=blob,updated_at');const a=r.ok?await r.json():[];if(!a[0]){BK.ready=true;return}if(chats.length)return;
-  const k=await bkAutoKey(false);if(k){try{const d=await bkOpen(a[0].blob,k);if(d&&Array.isArray(d.chats)){bkApply(d);toast('Your chats are back');return}}catch(e){}}
-  const t=a[0].updated_at;sheet('Restore your chats?',`<div style="padding:0 20px 8px" class="note2">A backup of your chats was found (${new Date(t).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}). Enter your backup password to bring back your chats and contacts. Photos, videos and voice notes are not included.</div><div style="padding:0 20px 14px;display:grid;gap:10px"><input id="bkp3" type="password" placeholder="Backup password" autocomplete="current-password" style="height:44px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:inherit;padding:0 14px;font:inherit"><button class="btn" data-a="bkRestoreRun">Restore</button></div>`)}catch(e){S.bkAsked=false}},5000);
+ const sg=bkSig();try{const blob=await bkPack(bkData(),pw);if(blob.length<=5900000){const r=await sb('/rest/v1/backups',{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:{owner:NET.s.uid,blob,updated_at:new Date().toISOString()}});if(r.ok){SET.bkLast=Date.now();SET.bkUid=NET.s.uid;BK.sig=sg;persistSoon()}}}catch(e){}BK.busy=false}
+const _ap=window.appPause;window.appPause=()=>{try{_ap&&_ap()}catch(e){}bkAuto(bkSig()!==BK.sig)};
+setInterval(async()=>{if(S.bkBusy||!NATIVE||!NET.s||!NET.s.uid||!E2.sub)return;if(S.bkFor!==NET.s.uid){S.bkFor=NET.s.uid;S.bkDone=0}if(S.bkDone)return;
+ if(SET.bkUid===NET.s.uid){BK.ready=true;S.bkDone=1;return}
+ S.bkBusy=1;try{const r=await sb('/rest/v1/backups?select=blob,updated_at');if(!r.ok){S.bkBusy=0;return}const a=await r.json();if(!a[0]){BK.ready=true;S.bkDone=1;S.bkBusy=0;return}
+  const k=await bkAutoKey(false);if(k){try{const d=await bkOpen(a[0].blob,k);if(d&&Array.isArray(d.chats)){bkApply(d);S.bkDone=1;S.bkBusy=0;toast('Your chats are back');return}}catch(e){}}
+  if(document.querySelector('.scrim,.authpg,.ob2,.splash')){S.bkBusy=0;return}
+  S.bkDone=1;const t=a[0].updated_at;sheet('Restore your chats?',`<div style="padding:0 20px 8px" class="note2">A backup of your chats was found (${new Date(t).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}). Enter your backup password to bring back your chats and contacts. Photos, videos and voice notes are not included.</div><div style="padding:0 20px 14px;display:grid;gap:10px"><input id="bkp3" type="password" placeholder="Backup password" autocomplete="current-password" style="height:44px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:inherit;padding:0 14px;font:inherit"><button class="btn" data-a="bkRestoreRun">Restore</button></div>`)}catch(e){}S.bkBusy=0},3000);
 
 /* ---------- v9.18: store orders, payment info, reviews ---------- */
 const ordLoad=()=>{try{return JSON.parse(localStorage.getItem('vk_ords')||'{}')}catch(e){return{}}};
