@@ -178,7 +178,15 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    /** Opened again from recents: the old notification extras must not run a second time. */
+    private fun fromHistory(i: Intent?): Boolean {
+        if (i == null || (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) return false
+        i.removeExtra("openUid"); i.removeExtra("callAct"); i.removeExtra("callUid")
+        return true
+    }
+
     private fun handleCallAct(i: Intent?) {
+        if (fromHistory(i)) return
         val a = i?.getStringExtra("callAct") ?: return
         i!!.removeExtra("callAct")
         if (a == "answer" || a == "decline") { Core.ringStop(); Core.clearCallNotice() }
@@ -193,6 +201,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleOpen(i: Intent?) {
+        if (fromHistory(i)) return
         val u = i?.getStringExtra("openUid") ?: return
         i?.removeExtra("openUid")
         pendingOpen = if (u.startsWith("u:")) u else "u:$u"

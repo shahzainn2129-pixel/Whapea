@@ -3129,9 +3129,9 @@ async function bkAuto(force){if(!NET.s||!NET.s.uid||BK.busy||!chats.length||!E2.
  const pw=SET.bkPw||await bkAutoKey(true);if(!pw)return;BK.busy=true;
  const sg=bkSig();try{const blob=await bkPack(bkData(),pw);if(blob.length<=5900000){const r=await sb('/rest/v1/backups',{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:{owner:NET.s.uid,blob,updated_at:new Date().toISOString()}});if(r.ok){SET.bkLast=Date.now();SET.bkUid=NET.s.uid;BK.sig=sg;persistSoon()}}}catch(e){}BK.busy=false}
 const _ap=window.appPause;window.appPause=()=>{try{_ap&&_ap()}catch(e){}bkAuto(bkSig()!==BK.sig)};
-setInterval(async()=>{if(S.bkBusy||!NATIVE||!NET.s||!NET.s.uid||!E2.sub)return;if(S.bkFor!==NET.s.uid){S.bkFor=NET.s.uid;S.bkDone=0}if(S.bkDone)return;
+setInterval(async()=>{if(S.bkBusy||!NATIVE||!NET.s||!NET.s.uid||!E2.sub||Date.now()<(S.bkWait||0))return;if(S.bkFor!==NET.s.uid){S.bkFor=NET.s.uid;S.bkDone=0}if(S.bkDone)return;
  if(SET.bkUid===NET.s.uid){BK.ready=true;S.bkDone=1;return}
- S.bkBusy=1;try{const r=await sb('/rest/v1/backups?select=blob,updated_at');if(!r.ok){S.bkBusy=0;return}const a=await r.json();if(!a[0]){BK.ready=true;S.bkDone=1;S.bkBusy=0;return}
+ S.bkBusy=1;try{const r=await sb('/rest/v1/backups?select=blob,updated_at');if(!r.ok){S.bkBusy=0;S.bkWait=Date.now()+30000;return}const a=await r.json();if(!a[0]){BK.ready=true;S.bkDone=1;S.bkBusy=0;return}
   const k=await bkAutoKey(false);if(k){try{const d=await bkOpen(a[0].blob,k);if(d&&Array.isArray(d.chats)){bkApply(d);S.bkDone=1;S.bkBusy=0;toast('Your chats are back');return}}catch(e){}}
   if(document.querySelector('.scrim,.authpg,.ob2,.splash')){S.bkBusy=0;return}
   S.bkDone=1;const t=a[0].updated_at;sheet('Restore your chats?',`<div style="padding:0 20px 8px" class="note2">A backup of your chats was found (${new Date(t).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}). Enter your backup password to bring back your chats and contacts. Photos, videos and voice notes are not included.</div><div style="padding:0 20px 14px;display:grid;gap:10px"><input id="bkp3" type="password" placeholder="Backup password" autocomplete="current-password" style="height:44px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:inherit;padding:0 14px;font:inherit"><button class="btn" data-a="bkRestoreRun">Restore</button></div>`)}catch(e){}S.bkBusy=0},3000);
@@ -4349,19 +4349,20 @@ function nameOf(cid){const c=chatOf(cid);return c?cName(c):''}
 function shrink(src,cb){const im=new Image();im.onload=()=>{const k=Math.min(1,(SET.quality==='high'?900:SET.quality==='standard'?640:420)/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);cb(cv.toDataURL('image/jpeg',.6))};im.onerror=()=>toast('Could not open this photo');im.src=src}
 /* ---------- preview ---------- */
 function preview(o){/* o:{cid,kind:'img'|'video',src(dataURL or objectURL),data?,file?,dur?} */
-  closePv();const el=document.createElement('div');el.className='pv9';
+  closePv();const el=document.createElement('div');el.className='pv9';const pre=!!(S.onceNext&&Date.now()-S.onceNext<900000);S.onceNext=0;el._once=pre;
   const media=o.kind==='img'?`<img src="${o.src}" alt="Photo">`:`<video src="${o.src}" controls loop playsinline autoplay></video>`;
-  el.innerHTML=`<div class="pvt"><button class="cb" aria-label="Close" data-x>${ic('x',22)}</button></div><div class="pvm">${media}</div><div class="pvb"><div class="to">To: ${esc(nameOf(o.cid))}</div><div class="pvr"><textarea id="pvcap" rows="1" placeholder="Add a caption…" maxlength="1000"></textarea><button class="pvs" aria-label="Send" data-s>${ic('send',22)}</button></div></div>`;
+  el.innerHTML=`<div class="pvt"><button class="cb" aria-label="Close" data-x>${ic('x',22)}</button></div><div class="pvm">${media}</div><div class="pvb"><div class="to">To: ${esc(nameOf(o.cid))}</div><div class="pvr"><textarea id="pvcap" rows="1" placeholder="Add a caption…" maxlength="1000"></textarea><button class="pvo" data-o aria-label="View once" title="View once">1</button><button class="pvs" aria-label="Send" data-s>${ic('send',22)}</button></div></div>`;
   if(o.kind==='video'&&o.objUrl)el._u=o.objUrl;
   (phone||document.body).append(el);
   const ta=q('#pvcap',el);ta.addEventListener('input',()=>{ta.style.height='auto';ta.style.height=Math.min(110,ta.scrollHeight)+'px'});
   q('[data-x]',el).onclick=closePv;
+  {const ob=q('[data-o]',el);ob.classList.toggle('on',pre);ob.onclick=()=>{el._once=!el._once;ob.classList.toggle('on',el._once);toast(el._once?'View once: on':'View once: off')}}
   q('[data-s]',el).onclick=async function(){const b=this;if(b.disabled)return;b.disabled=true;const cap=ta.value.trim();const c=chatOf(o.cid);if(!c){closePv();return}
     try{
-      if(o.kind==='img'){closePv();pushMsg(c,M('me',cap,0,{t:Date.now(),type:'img',src:o.data}));return}
+      if(o.kind==='img'){closePv();pushMsg(c,M('me',cap,0,{t:Date.now(),type:'img',src:o.data,...(el._once?{once:true}:{})}));return}
       let r;if(o.data)r={src:o.data,dur:o.dur};else{vprog('Preparing video… 0%');r=await prepVideo(o.file,p=>vprog('Preparing video… '+p+'%'));vprog(null)}
       const id=newId(),path=Android.mediaSave(id,r.src);if(!path){toast('Could not save the video');b.disabled=false;return}
-      const m=M('me',cap,0,{id,t:Date.now(),type:'video',src:path,dur:r.dur});Object.defineProperty(m,'_d',{value:r.src});
+      const m=M('me',cap,0,{id,t:Date.now(),type:'video',src:path,dur:r.dur,...(el._once?{once:true}:{})});Object.defineProperty(m,'_d',{value:r.src});
       closePv();pushMsg(c,m)}catch(e){vprog(null);b.disabled=false;vidErr(e)}}}
 /* ---------- gallery ---------- */
 function gallery(accept){const cid=S.chat;closeSheet();
@@ -4738,7 +4739,7 @@ const unread=()=>{const r=rd();return items().filter(x=>!r[x.id]).length};
 function badge(){document.querySelectorAll('.nb43').forEach(e=>e.remove());const n=unread();if(!n)return;const b=q('.ibn43');if(b)b.insertAdjacentHTML('beforeend',`<i class="nb43">${n>9?'9+':n}</i>`)}
 window.bellBadge=()=>{const n=unread();return n?`<i class="nb43">${n>9?'9+':n}</i>`:''};
 async function load(){if(!NET.s)return;try{const r=await sb('/rest/v1/announcements?select=id,title,body,kind,created_at&order=id.desc&limit=30');if(!r.ok)return;const a=await r.json();if(Array.isArray(a)){NT.srv=a;NT.at=Date.now();badge()}}catch(e){}}
-setInterval(()=>{if(NET.s&&(!NT.at||Date.now()-NT.at>300000))load();else badge()},4000);
+setInterval(()=>{if(NET.s&&(!NT.at||Date.now()-NT.at>300000)&&Date.now()-(NT.try||0)>60000){NT.try=Date.now();load()}else badge()},4000);
 const when=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString([],{day:'numeric',month:'short',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'})};
 const ICO={update:'down',feature:'star',news:'bell',notice:'info',invite:'useradd'};
 function draw(){const r=rd(),L=items(),F=NT.fresh||new Set(),nw=L.filter(x=>!r[x.id]||F.has(x.id)),old=L.filter(x=>r[x.id]&&!F.has(x.id));
@@ -4757,6 +4758,22 @@ Object.assign(ACT,{
 });
 setTimeout(()=>{load();badge()},2500);
 window.addEventListener('focus',()=>setTimeout(badge,300));
+})();
+/* ===== 9.45 view once bubbles, retry backoff ===== */
+(function(){
+if(!document.querySelector('#oc45')){const st=document.createElement('style');st.id='oc45';st.textContent=`
+.pv9 .pvo{width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,255,255,.85);color:#fff;font:700 17px/1 inherit;background:transparent;flex:none;display:grid;place-items:center}
+.pv9 .pvo.on{background:#fff;color:#000}
+.oc45{display:flex;align-items:center;gap:12px;min-width:190px;padding:2px 2px;color:inherit;text-align:left;background:none;border:0;font:inherit}
+.oc45 .rg{width:42px;height:42px;border-radius:50%;border:2px dashed currentColor;display:grid;place-items:center;flex:none;font-weight:700;font-size:17px;line-height:1}
+.oc45.done{opacity:.62}.oc45.done .rg{border-style:solid}
+.oc45 .tt b{display:block;font-size:15px;font-weight:600}.oc45 .tt small{display:block;font-size:12.5px;opacity:.75;margin-top:1px}
+`;document.head.append(st)}
+window.onceHTML=m=>{const t=m.type==='video'?'Video':'Photo',mine=m.from==='me';
+  const rg=`<span class="rg">${m.opened||(!mine&&!m.src)?ic('check',20):'1'}</span>`;
+  if(mine)return `<div class="oc45">${rg}<span class="tt"><b>${t}</b><small>${m.opened?'Opened':'View once'}</small></span></div>`;
+  if(m.opened||!m.src)return `<div class="oc45 done">${rg}<span class="tt"><b>Opened</b><small>View once ${t.toLowerCase()}</small></span></div>`;
+  return `<button class="oc45" data-a="openOnce" data-v="${m.id}">${rg}<span class="tt"><b>${t}</b><small>Tap to view · one time</small></span></button>`};
 })();
 </script>
 </body></html>
