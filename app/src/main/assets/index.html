@@ -4782,5 +4782,172 @@ window.onceHTML=m=>{const t=m.type==='video'?'Video':'Photo',mine=m.from==='me';
   if(m.opened||!m.src)return `<div class="oc45 done">${rg}<span class="tt"><b>Opened</b><small>View once ${t.toLowerCase()}</small></span></div>`;
   return `<button class="oc45" data-a="openOnce" data-v="${m.id}">${rg}<span class="tt"><b>${t}</b><small>Tap to view · one time</small></span></button>`};
 })();
+
+/* ---------- 9.46: channels ---------- */
+(()=>{
+const CH={list:[],disc:[],sig:'',t:0,busy:0,cur:null,posts:[],psig:'',views:new Set(),pend:null,draft:''};
+window.CH46=CH;
+const svg=(d,s=20,f='none')=>`<svg class="chi" viewBox="0 0 24 24" width="${s}" height="${s}" fill="${f}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC={
+ mega:'<circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/>',
+ back:'<path d="m15 5-7 7 7 7"/>',more:'<circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/>',
+ cam:'<path d="M4 8h3l1.6-2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/>',clip:'<path d="m20 11-8 8a5 5 0 0 1-7-7l8-8a3.4 3.4 0 0 1 5 5l-8 8a1.8 1.8 0 0 1-2.5-2.5l7-7"/>',
+ send:'<path d="M5 12 20 5l-4 14-3.6-5.4z"/><path d="m12.4 13.6 3.2-4"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+ bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.6 2H4.4z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',bellx:'<path d="M6 16V11a6 6 0 0 1 9-5.2M18 11v5l1.6 2H6"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0M3 3l18 18"/>',
+ edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',trash:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',
+ smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2"/><circle cx="9" cy="10" r=".8" fill="currentColor"/><circle cx="15" cy="10" r=".8" fill="currentColor"/>',
+ user:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',calendar:'<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M9 3.5v4M15 3.5v4"/>'};
+const ci=(k,s)=>svg(IC[k],s);
+const num=n=>{n=+n||0;return n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace('.0','')+'M':n>=1e3?(n/1e3).toFixed(n>=1e4?0:1).replace('.0','')+'K':String(n)};
+const fol=n=>num(n)+(+n===1?' follower':' followers');
+const hue=s=>{let h=0;for(const ch of String(s||''))h=(h*31+ch.charCodeAt(0))%360;return h};
+const av=(c,s=48)=>okImg(c.avatar)?`<span class="chav" style="--s:${s}px"><img src="${c.avatar}" alt=""></span>`:`<span class="chav" style="--s:${s}px;--h:${hue(c.name)}">${esc([...String(c.name||'?').trim()][0]||'?').toUpperCase()}</span>`;
+const vb=c=>c.verified?bdg('gold'):'';
+const tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const dayL=t=>{const d=new Date(t),n=new Date(),y=new Date(Date.now()-864e5);return d.toDateString()===n.toDateString()?'Today':d.toDateString()===y.toDateString()?'Yesterday':d.toLocaleDateString(undefined,{day:'numeric',month:'long',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'})};
+const when=t=>{if(!t)return'';const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?tm(t):(Date.now()-d<6*864e5?d.toLocaleDateString(undefined,{weekday:'short'}):d.toLocaleDateString(undefined,{day:'numeric',month:'short'}))};
+const txt=s=>{try{return typeof rich==='function'?rich(s):esc(s).replace(/\n/g,'<br>')}catch(e){return esc(s)}};
+const need=()=>{if(NET.s)return true;toast('Log in to use channels');try{ACT.netAcct()}catch(e){}return false};
+const find=id=>CH.list.find(c=>c.id===id)||CH.disc.find(c=>c.id===id)||(CH.cur&&CH.cur.id===id?CH.cur:null);
+const mine=c=>!!(c&&NET.s&&c.owner===NET.s.uid);
+const err=e=>{const m=String(e&&e.message||'');return /limit/.test(m)?'You can create up to 3 channels':/empty/.test(m)?'Write something or add a photo':/denied/.test(m)?'Only the owner can do that':/login/.test(m)?'Log in first':'Could not do that. Check internet'};
+function pop(html,mid){document.querySelectorAll('.pop39').forEach(e=>e.remove());const e=document.createElement('div');e.className='scrim pop39'+(mid?' chmid':'');e.innerHTML=`<div class="popc sheet">${html}</div>`;e.addEventListener('click',ev=>{if(ev.target===e)e.remove()});phone.append(e);return e}
+function sure(title,body,ok,act,v){pop(`<div class="chdlg"><b>${title}</b><p>${body}</p><div><button data-a="chPopX">Cancel</button><button class="dg" data-a="${act}" data-v="${v||''}">${ok}</button></div></div>`,1)}
+function page(title){const e=window.mkPage38(title,'');return e}
+
+/* ----- data ----- */
+async function load(force){
+ if(!NET.s||CH.busy||(!force&&Date.now()-CH.t<12000))return;CH.busy=1;
+ try{const r=await rpc('ch_list',{p_mine:true,p_q:''})||[];CH.t=Date.now();const sig=JSON.stringify(r);if(sig!==CH.sig){CH.sig=sig;CH.list=r;paint()}}catch(e){}CH.busy=0}
+function paint(){if(S.tab==='status'&&!S.chat&&!document.querySelector('.pg38')){const b=$('#body');if(b&&b.querySelector('.chs46'))b.innerHTML=statusVk()}}
+const _sv=statusVk;
+statusVk=function(){const h=_sv(),k=h.lastIndexOf('<div style="height:110px">');setTimeout(load,0);return k<0?h:h.slice(0,k)+section()+h.slice(k)};
+function section(){
+ const rows=CH.list.map(c=>`<button class="chr46" data-a="chOpen" data-v="${c.id}">${av(c,52)}<span class="chm"><span class="chn"><b>${esc(c.name)}</b>${vb(c)}</span><span class="chl">${c.last_at?(c.last_media&&!c.last_body?'Photo':esc((c.last_body||'').replace(/\s+/g,' ').slice(0,80))):'No posts yet'}</span></span><span class="cht"><small class="${c.unread>0&&!c.muted?'u':''}">${when(c.last_at||c.created_at)}</small>${c.unread>0?`<i class="chu ${c.muted?'mu':''}">${c.unread>99?'99+':c.unread}</i>`:(c.muted?`<span class="chmu">${ci('bellx',15)}</span>`:'')}</span></button>`).join('');
+ return `<div class="chs46"><div class="chh46 vksec reg"><span>Channels</span><span class="chha"><button data-a="chFind" aria-label="Find channels">${ci('search',20)}</button><button data-a="chNew" aria-label="Create channel">${ci('plus',22)}</button></span></div>${rows||`<div class="chem46"><span class="chei">${ci('mega',30)}</span><b>Follow channels</b><p>Channels are one-way broadcasts from creators, brands and communities. Find one to follow, or start your own.</p><span class="chea"><button class="chb" data-a="chFind">Find channels</button><button class="chb alt" data-a="chNew">Create channel</button></span></div>`}</div>`}
+Object.assign(ACT,{
+chPopX:()=>document.querySelectorAll('.pop39').forEach(e=>e.remove()),
+chFind:()=>{if(!need())return;const e=page('Find channels');e.id='chf46';
+ e.querySelector('.sheet').innerHTML=`<div class="chsr"><div class="chsb">${ci('search',18)}<input id="chq" placeholder="Search channels" autocomplete="off" maxlength="40"></div></div><div id="chl46"><div class="chnote">Loading…</div></div>`;
+ const run=async()=>{const q=($('#chq')||{}).value||'';const L=$('#chl46');if(!L)return;try{CH.disc=await rpc('ch_list',{p_q:q.trim(),p_mine:false})||[]}catch(x){L.innerHTML='<div class="chnote">Could not load channels. Check internet.</div>';return}
+  drawFind()};
+ CH.fq=run;run();let tm1;const inp=$('#chq');if(inp)inp.oninput=()=>{clearTimeout(tm1);tm1=setTimeout(run,300)}},
+chOpen:id=>{if(!need())return;const c=find(id);if(!c)return;openChannel(c)},
+chFollow:async id=>{if(!need())return;const c=find(id);if(!c)return;const was=c.following;[CH.list,CH.disc,[CH.cur]].forEach(L=>L.forEach(x=>{if(x&&x.id===id){x.following=!was;x.followers=Math.max(0,(+x.followers||0)+(was?-1:1))}}));
+  redraw();try{await rpc(was?'ch_unfollow':'ch_follow',{p_id:id});toast(was?'Unfollowed':'You are following '+c.name)}catch(e){toast(err(e))}load(true)},
+chUnf:id=>{ACT.chPopX();ACT.chFollow(id)},
+chUnfAsk:id=>{const c=find(id);if(!c)return;if(mine(c)){toast('You own this channel');return}sure('Unfollow '+esc(c.name)+'?','You will no longer see new posts from this channel.','Unfollow','chUnf',id)},
+chMute:async id=>{const c=find(id);if(!c||!c.following)return;const m=!c.muted;[CH.list,CH.disc,[CH.cur]].forEach(L=>L.forEach(x=>{if(x&&x.id===id)x.muted=m}));redraw();try{await rpc('ch_mute',{p_id:id,p_m:m});toast(m?'Muted':'Unmuted')}catch(e){toast(err(e))}load(true)},
+chNew:()=>{if(!need())return;form(null)},
+chEdit:id=>{const c=find(id);if(c&&mine(c))form(c)},
+chAvPick:()=>pickFile('image/*',f=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(im.width,im.height),cv=document.createElement('canvas');cv.width=cv.height=256;cv.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,256,256);const d=cv.toDataURL('image/jpeg',.82);CH.fav=d;const b=$('#chfav');if(b)b.innerHTML=`<img src="${d}" alt="">`+ci('cam',16)};im.onerror=()=>toast('Could not open this photo');im.src=r.result};r.readAsDataURL(f)}),
+chSave:async id=>{const n=($('#chfn')||{}).value||'',a=($('#chfa')||{}).value||'';document.querySelectorAll('.chf.err').forEach(x=>x.classList.remove('err'));
+  if(n.trim().length<2){const w=$('#chfn').closest('.chf');w.classList.add('err');$('#chfn').focus();toast('Enter a channel name');return}
+  const b=$('#chsv');if(b){b.disabled=true;b.textContent=id?'Saving…':'Creating…'}
+  try{if(id){await rpc('ch_edit',{p_id:id,p_name:n.trim(),p_about:a.trim(),p_avatar:CH.fav||null});toast('Channel updated')}
+   else{const nid=await rpc('ch_create',{p_name:n.trim(),p_about:a.trim(),p_avatar:CH.fav||null});toast('Channel created');CH.newId=nid}
+   CH.fav=null;await load(true);const top=[...document.querySelectorAll('.pg38')].pop();if(top)top.remove();
+   if(id){if(CH.cur&&CH.cur.id===id){const c=find(id);if(c)CH.cur=c;drawHead();drawInfo()}}else if(CH.newId){const c=find(CH.newId);if(c)openChannel(c)}}
+  catch(e){toast(err(e));if(b){b.disabled=false;b.textContent=id?'Save changes':'Create channel'}}},
+chInfo:id=>{const c=find(id);if(!c)return;const e=page('Channel info');e.id='chi46';drawInfo()},
+chMenu:()=>{const c=CH.cur;if(!c)return;const it=(a,i,l,d)=>`<button class="chmi ${d?'dg':''}" data-a="${a}" data-v="${c.id}">${ci(i,19)}<span>${l}</span></button>`;
+  pop(`<div class="chpm">${it('chInfoX','user','Channel info')}${c.following?it('chMuteX',c.muted?'bell':'bellx',c.muted?'Unmute notifications':'Mute notifications'):''}${mine(c)?it('chEditX','edit','Edit channel')+it('chDelAsk','trash','Delete channel',1):(c.following?it('chUnfAskX','x','Unfollow',1):'')}</div>`)},
+chInfoX:id=>{ACT.chPopX();ACT.chInfo(id)},chMuteX:id=>{ACT.chPopX();ACT.chMute(id)},chEditX:id=>{ACT.chPopX();ACT.chEdit(id)},chUnfAskX:id=>{ACT.chPopX();ACT.chUnfAsk(id)},
+chDelAsk:id=>{ACT.chPopX();const c=find(id);if(c)sure('Delete '+esc(c.name)+'?','The channel, all its posts and its followers will be removed for everyone. This cannot be undone.','Delete','chDel',id)},
+chDel:async id=>{ACT.chPopX();try{await rpc('ch_delete',{p_id:id});toast('Channel deleted');document.querySelectorAll('.pg38').forEach(e=>e.remove());CH.cur=null;await load(true)}catch(e){toast(err(e))}},
+chPick:()=>pickFile('image/*',f=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,960/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);CH.pend=cv.toDataURL('image/jpeg',.72);drawComposer()};im.onerror=()=>toast('Could not open this photo');im.src=r.result};r.readAsDataURL(f)}),
+chPendX:()=>{CH.pend=null;drawComposer()},
+chSend:async()=>{const c=CH.cur;if(!c||!mine(c))return;const i=$('#chin'),t=(i&&i.value||'').trim();if(!t&&!CH.pend){toast('Write something or add a photo');return}
+  const b=$('#chsend');if(b)b.disabled=true;try{await rpc('ch_post',{p_id:c.id,p_body:t,p_media:CH.pend||null});CH.pend=null;CH.draft='';if(i){i.value='';i.style.height=''}drawComposer();await pull(true,true)}catch(e){toast(err(e))}if($('#chsend'))$('#chsend').disabled=false},
+chPostMenu:id=>pop(`<div class="chpm"><button class="chmi dg" data-a="chPostDelAsk" data-v="${id}">${ci('trash',19)}<span>Delete post</span></button></div>`),
+chPostDelAsk:id=>{ACT.chPopX();sure('Delete this post?','It will be removed for all followers.','Delete','chPostDel',id)},
+chPostDel:async id=>{ACT.chPopX();try{await rpc('ch_post_del',{p_post:id});CH.posts=CH.posts.filter(p=>p.id!==id);drawPosts();load(true)}catch(e){toast(err(e))}},
+chReactPick:id=>{const em=['👍','❤️','😂','😮','😢','🙏'];pop(`<div class="chrp">${em.map(x=>`<button data-a="chReact" data-v="${id}|${x}">${x}</button>`).join('')}</div>`,1)},
+chReact:async v=>{ACT.chPopX();const [id,e]=String(v).split('|');const p=CH.posts.find(x=>x.id===id);if(!p)return;
+  const old=p.mine;p.reacts=p.reacts||{};if(old){p.reacts[old]=Math.max(0,(p.reacts[old]||1)-1);if(!p.reacts[old])delete p.reacts[old]}
+  if(old===e)p.mine=null;else{p.mine=e;p.reacts[e]=(p.reacts[e]||0)+1}drawPosts(true);
+  try{await rpc('ch_react',{p_post:id,p_emoji:old===e?'':e})}catch(x){toast(err(x));pull(true)}},
+chImg:id=>{const p=CH.posts.find(x=>x.id===id);if(!p||!p.media)return;const e=document.createElement('div');e.className='chimg';e.innerHTML=`<button data-a="chImgX" aria-label="Close">${ci('x',24)}</button><img src="${p.media}" alt="">`;phone.append(e)},
+chImgX:()=>document.querySelector('.chimg')?.remove()});
+function redraw(){try{paint()}catch(e){}if($('#chl46'))drawFind();if(CH.cur){const c=find(CH.cur.id);if(c)CH.cur=c;drawHead();drawComposer();drawInfo()}}
+function drawFind(){const L=$('#chl46');if(!L)return;const q=(($('#chq')||{}).value||'').trim();
+ L.innerHTML=CH.disc.length?CH.disc.map(c=>`<div class="chr46"><button class="chrb" data-a="chOpen" data-v="${c.id}">${av(c,52)}<span class="chm"><span class="chn"><b>${esc(c.name)}</b>${vb(c)}</span><span class="chl">${fol(c.followers)}</span></span></button>${mine(c)?'<span class="chown">Yours</span>':`<button class="chfb ${c.following?'on':''}" data-a="${c.following?'chUnfAsk':'chFollow'}" data-v="${c.id}">${c.following?'Following':'Follow'}</button>`}</div>`).join(''):`<div class="chem46"><span class="chei">${ci('search',28)}</span><b>${q?'No results':'No channels yet'}</b><p>${q?'Nothing matches “'+esc(q)+'”. Check the spelling or try another name.':'Be the first. Create a channel and invite people to follow it.'}</p>${q?'':'<button class="chb" data-a="chNew">Create channel</button>'}</div>`}
+function form(c){CH.fav=null;const e=page(c?'Edit channel':'New channel');e.id='chn46';
+ e.querySelector('.sheet').innerHTML=`<div class="chfa"><button class="chfav" id="chfav" data-a="chAvPick" aria-label="Channel photo">${c&&okImg(c.avatar)?`<img src="${c.avatar}" alt="">`:`<span>${ci('mega',38)}</span>`}<i>${ci('cam',16)}</i></button><small>Channel photo</small></div>
+ <label class="chf"><span>Channel name</span><input id="chfn" maxlength="40" autocomplete="off" placeholder="e.g. Vynk Updates" value="${c?esc(c.name):''}"><em><i id="chfnc">${c?c.name.length:0}</i>/40</em></label>
+ <label class="chf tall"><span>Description</span><textarea id="chfa" maxlength="300" rows="4" placeholder="What is this channel about?">${c?esc(c.about||''):''}</textarea><em><i id="chfac">${c?(c.about||'').length:0}</i>/300</em></label>
+ <p class="chnote2">${c?'Changes are visible to everyone right away.':'Anyone on Vynk can find and follow a public channel. Only you can post. Followers cannot see each other.'}</p>
+ <div style="height:90px"></div>`;
+ const f=document.createElement('div');f.className='vbf';f.innerHTML=`<button class="chb" id="chsv" data-a="chSave" data-v="${c?c.id:''}">${c?'Save changes':'Create channel'}</button>`;e.append(f);
+ e.addEventListener('input',ev=>{const t=ev.target;if(t.id==='chfn')$('#chfnc').textContent=t.value.length;if(t.id==='chfa')$('#chfac').textContent=t.value.length;t.closest&&t.closest('.chf')?.classList.remove('err')})}
+function drawInfo(){const e=$('#chi46');if(!e||!CH.cur)return;const c=CH.cur;
+ e.querySelector('.sheet').innerHTML=`<div class="chib">${av(c,112)}<h2>${esc(c.name)}${vb(c)}</h2><small>Channel · ${fol(c.followers)}</small>
+ <div class="chact">${mine(c)?`<button data-a="chEdit" data-v="${c.id}"><i>${ci('edit',22)}</i>Edit</button>`:`<button data-a="${c.following?'chUnfAsk':'chFollow'}" data-v="${c.id}"><i>${ci(c.following?'check':'plus',22)}</i>${c.following?'Following':'Follow'}</button>`}${c.following?`<button data-a="chMute" data-v="${c.id}"><i>${ci(c.muted?'bellx':'bell',22)}</i>${c.muted?'Muted':'Mute'}</button>`:''}</div></div>
+ <div class="chsec">${c.about?`<p class="chabout">${txt(c.about)}</p>`:'<p class="chabout mu">No description.</p>'}<small>Created ${new Date(c.created_at).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}</small></div>
+ <div class="chsec"><div class="chrow">${ci('globe',22)}<span><b>Public channel</b><small>Anyone on Vynk can find and follow it. Followers cannot see each other.</small></span></div></div>
+ ${mine(c)?`<div class="chsec"><button class="chrow dg" data-a="chDelAsk" data-v="${c.id}">${ci('trash',22)}<span><b>Delete channel</b><small>Removes the channel and all posts for everyone.</small></span></button></div>`:(c.following?`<div class="chsec"><button class="chrow dg" data-a="chUnfAsk" data-v="${c.id}">${ci('x',22)}<span><b>Unfollow channel</b></span></button></div>`:'')}`}
+/* ----- channel view ----- */
+function openChannel(c){CH.cur=c;CH.posts=[];CH.psig='';CH.pend=null;CH.views=new Set();CH.draft='';
+ const e=page('');e.id='chv';e.classList.add('chv46');
+ e.innerHTML=`<div class="vbh chvh" id="chvh"></div><div class="sheet chfeed" id="chfeed"><div class="chnote">Loading…</div></div><div class="chbar" id="chbar"></div>`;
+ drawHead();drawComposer();pull(true,true);
+ if(c.following)rpc('ch_read',{p_id:c.id}).then(()=>load(true)).catch(()=>{});
+ const iv=setInterval(()=>{if(!$('#chv')||!CH.cur||CH.cur.id!==c.id){clearInterval(iv);return}pull(false)},6000)}
+function drawHead(){const h=$('#chvh'),c=CH.cur;if(!h||!c)return;
+ h.innerHTML=`<button class="sdb" data-a="vbClose" data-v="pg38" aria-label="Back">${ci('back',24)}</button><button class="chht" data-a="chInfo" data-v="${c.id}">${av(c,40)}<span><b>${esc(c.name)}${vb(c)}</b><small>${fol(c.followers)}</small></span></button><button class="sdb" data-a="chMenu" aria-label="More">${ci('more',22)}</button>`}
+function drawComposer(){const b=$('#chbar'),c=CH.cur;if(!b||!c)return;
+ if(mine(c)){const keep=$('#chin');const v=keep?keep.value:CH.draft;
+  b.innerHTML=`${CH.pend?`<div class="chpv"><img src="${CH.pend}" alt=""><button data-a="chPendX" aria-label="Remove photo">${ci('x',16)}</button></div>`:''}<div class="chcmp"><button class="chib2" data-a="chPick" aria-label="Add photo">${ci('clip',22)}</button><textarea id="chin" rows="1" maxlength="2000" placeholder="Write an update">${esc(v||'')}</textarea><button class="chsd" id="chsend" data-a="chSend" aria-label="Post">${ci('send',22)}</button></div>`;
+  const t=$('#chin');if(t){const fit=()=>{t.style.height='auto';t.style.height=Math.min(120,t.scrollHeight)+'px';CH.draft=t.value};t.oninput=fit;fit()}}
+ else if(c.following)b.innerHTML=`<div class="chro"><span>${ci('mega',18)}Only the channel owner can post</span><button data-a="chMute" data-v="${c.id}" aria-label="${c.muted?'Unmute':'Mute'}">${ci(c.muted?'bellx':'bell',20)}</button></div>`;
+ else b.innerHTML=`<div class="chro f"><button class="chb" data-a="chFollow" data-v="${c.id}">Follow</button></div>`}
+async function pull(force,stick){const c=CH.cur;if(!c)return;let r;try{r=await rpc('ch_posts',{p_id:c.id})||[]}catch(e){if(!CH.posts.length&&$('#chfeed'))$('#chfeed').innerHTML='<div class="chnote">Could not load posts. Check internet.</div>';return}
+ if(!CH.cur||CH.cur.id!==c.id)return;r=r.slice().reverse();const sig=JSON.stringify(r.map(p=>[p.id,p.views,p.reacts,p.mine]));if(!force&&sig===CH.psig)return;
+ const f=$('#chfeed'),atEnd=!f||f.scrollHeight-f.scrollTop-f.clientHeight<140||!CH.psig,chg=sig!==CH.psig;CH.psig=sig;CH.posts=r;drawPosts(!(stick||atEnd));
+ const nw=r.map(p=>p.id).filter(i=>!CH.views.has(i));if(nw.length){nw.forEach(i=>CH.views.add(i));rpc('ch_view',{p_ids:nw}).catch(()=>{})}
+ if(c.following&&chg)rpc('ch_read',{p_id:c.id}).catch(()=>{})}
+function drawPosts(keep){const f=$('#chfeed'),c=CH.cur;if(!f||!c)return;const top=f.scrollTop;let last='',h='';
+ if(!CH.posts.length)h=`<div class="chem46"><span class="chei">${ci('mega',30)}</span><b>No posts yet</b><p>${mine(c)?'Write your first update below. Followers will see it here.':'Posts from this channel will appear here.'}</p></div>`;
+ CH.posts.forEach(p=>{const d=dayL(p.created_at);if(d!==last){h+=`<div class="chday"><span>${d}</span></div>`;last=d}
+  const re=Object.entries(p.reacts||{}).sort((a,b)=>b[1]-a[1]);
+  h+=`<div class="chp"><div class="chpc">${p.media?`<button class="chpi" data-a="chImg" data-v="${p.id}"><img src="${p.media}" alt="Photo"></button>`:''}${p.body?`<div class="chpt">${txt(p.body)}</div>`:''}<div class="chpm2"><span>${ci('eye',14)}${num(p.views)}</span><span>${tm(p.created_at)}</span>${mine(c)?`<button data-a="chPostMenu" data-v="${p.id}" aria-label="Post options">${ci('more',16)}</button>`:''}</div></div>
+  <div class="chre">${re.map(([e,n])=>`<button class="${p.mine===e?'on':''}" data-a="chReact" data-v="${p.id}|${e}">${e}<b>${num(n)}</b></button>`).join('')}<button class="chrx" data-a="chReactPick" data-v="${p.id}" aria-label="React">${ci('smile',17)}</button></div></div>`});
+ f.innerHTML=h;f.scrollTop=keep?top:f.scrollHeight}
+const css=`
+.chs46{margin-top:4px}.chh46{display:flex!important;align-items:center;justify-content:space-between;padding-top:6px!important;padding-bottom:0!important}.chha{display:flex;gap:2px}.chha button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:none}.chha button:active{background:var(--surface2)}
+.chr46{display:flex;align-items:center;gap:12px;width:100%;padding:10px 16px;text-align:left;background:none;color:var(--ink);border:0;box-sizing:border-box}button.chr46:active{background:var(--surface2)}.chrb{display:flex;align-items:center;gap:12px;flex:1;min-width:0;background:none;color:var(--ink);border:0;text-align:left;padding:0}
+.chav{width:var(--s,48px);height:var(--s,48px);border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:hsl(var(--h,210) 38% 42%);color:#fff;font:700 calc(var(--s,48px)*.4) var(--font-display,inherit)}.chav img{width:100%;height:100%;object-fit:cover}
+.chm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.chn{display:flex;align-items:center;gap:5px;min-width:0}.chn b{font-size:16px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chl{font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cht{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none;min-width:44px}.cht small{font-size:12px;color:var(--muted)}.cht small.u{color:var(--ink);font-weight:650}.chu{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;font:700 11.5px var(--font-display,inherit);background:linear-gradient(135deg,var(--g1),var(--g2));color:var(--gink,#fff);box-sizing:border-box}.chu.mu{background:var(--muted);color:var(--bg)}.chmu{color:var(--muted);display:grid}
+.chem46{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:28px 32px 18px}.chem46 b{font-size:17px;color:var(--ink)}.chem46 p{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted);max-width:300px}.chei{width:64px;height:64px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;color:var(--ink);margin-bottom:6px}.chea{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+.chb{padding:12px 22px;border-radius:24px;font:650 14.5px var(--font-display,inherit);background:linear-gradient(135deg,var(--g1,#1E4FE0),var(--g2,#1E4FE0));color:var(--gink,#fff);border:0;cursor:pointer}.chb.alt{background:var(--surface2);color:var(--ink)}.chb:disabled{opacity:.6}.vbf .chb{width:100%;padding:14px;font-size:15.5px;border-radius:26px}
+.chsr{padding:6px 16px 8px}.chsb{display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:14px;padding:0 14px;color:var(--muted)}.chsb input{flex:1;border:0;background:none;padding:13px 0;font-size:15px;color:var(--ink);outline:0;min-width:0}.chnote{padding:24px;text-align:center;color:var(--muted);font-size:14px}
+.chfb{flex:none;padding:8px 16px;border-radius:18px;font:650 13.5px var(--font-display,inherit);background:var(--ink);color:var(--bg);border:1.5px solid var(--ink)}.chfb.on{background:none;color:var(--ink);border-color:var(--line)}.chown{font-size:12.5px;color:var(--muted);flex:none}
+.chfa{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 0 6px}.chfa small{color:var(--muted);font-size:12.5px}.chfav{position:relative;width:104px;height:104px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;color:var(--muted);border:0;padding:0}.chfav img{width:100%;height:100%;border-radius:50%;object-fit:cover}.chfav i{position:absolute;right:0;bottom:2px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);border:3px solid var(--bg)}.chfav>span{display:grid}
+.chf{display:block;position:relative;margin:12px 16px 0;padding:10px 14px 12px;border-radius:14px;background:var(--surface2);border:1.5px solid transparent}.chf>span{display:block;font-size:12px;font-weight:650;color:var(--muted);margin-bottom:4px}.chf input,.chf textarea{width:100%;box-sizing:border-box;border:0;background:none;color:var(--ink);font:15.5px inherit;outline:0;resize:none;padding:2px 0}.chf em{position:absolute;right:12px;top:10px;font-size:11.5px;color:var(--muted);font-style:normal}.chf em i{font-style:normal}
+.chf.err{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.16)}.chf.err>span{color:#ef4444}.chnote2{margin:12px 22px 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.chib{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 20px 8px;gap:4px}.chib h2{margin:10px 0 0;font:700 22px var(--font-display,inherit);display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap}.chib small{color:var(--muted);font-size:14px}.chact{display:flex;gap:12px;margin-top:14px}.chact button{display:flex;flex-direction:column;align-items:center;gap:6px;width:92px;padding:0;background:none;border:0;color:var(--ink);font-size:12.5px}.chact i{width:60px;height:46px;border-radius:23px;background:var(--surface2);display:grid;place-items:center}
+.chsec{border-top:8px solid var(--surface2);padding:14px 20px}.chabout{margin:0 0 10px;font-size:15px;line-height:1.55;color:var(--ink);word-break:break-word}.chabout.mu{color:var(--muted)}.chsec>small{color:var(--muted);font-size:13px}
+.chrow{display:flex;gap:16px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;padding:2px 0;color:var(--ink)}.chrow>span{display:flex;flex-direction:column;gap:2px}.chrow b{font-size:15.5px;font-weight:600}.chrow small{font-size:13px;color:var(--muted);line-height:1.45}.chrow.dg{color:#ef4444}.chrow.dg small{color:var(--muted)}.chrow .chi{margin-top:1px;flex:none}
+.chv46 .vbh.chvh{gap:2px;padding-bottom:8px;border-bottom:1px solid var(--line)}.chht{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--ink);text-align:left;padding:0}.chht span{display:flex;flex-direction:column;min-width:0}.chht b{font-size:16.5px;font-weight:650;display:flex;align-items:center;gap:5px}.chht b,.chht small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chht small{font-size:12.5px;color:var(--muted)}
+.chv46 .sheet.chfeed{padding:8px 12px 14px!important;display:flex;flex-direction:column;gap:2px;background:var(--bg)}
+.chday{display:flex;justify-content:center;margin:12px 0 6px}.chday span{font-size:12px;font-weight:600;color:var(--muted);background:var(--surface2);padding:4px 12px;border-radius:12px}
+.chp{align-self:flex-start;max-width:94%;margin:3px 0 6px}.chpc{background:var(--surface2);border-radius:6px 18px 18px 18px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.08)}.chpi{display:block;width:100%;padding:0;border:0;background:#000}.chpi img{display:block;width:100%;max-height:340px;object-fit:cover}.chpt{padding:10px 14px 2px;font-size:15.5px;line-height:1.5;color:var(--ink);word-break:break-word;white-space:pre-wrap}
+.chpm2{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:4px 12px 8px;font-size:11.5px;color:var(--muted)}.chpm2 span{display:flex;align-items:center;gap:4px}.chpm2 button{background:none;border:0;color:var(--muted);padding:0 2px;display:grid}
+.chre{display:flex;flex-wrap:wrap;gap:6px;padding:6px 4px 0}.chre button{display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:14px;background:var(--surface2);border:1.5px solid var(--line);font-size:14px;color:var(--ink)}.chre button b{font-size:12px;font-weight:650;color:var(--muted)}.chre button.on{border-color:var(--ink)}.chre .chrx{padding:4px 9px;color:var(--muted)}
+.chbar{border-top:1px solid var(--line);background:var(--bg);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}.chcmp{display:flex;align-items:flex-end;gap:6px}.chcmp textarea{flex:1;min-width:0;border:0;background:var(--surface2);color:var(--ink);border-radius:22px;padding:11px 16px;font:15.5px inherit;resize:none;outline:0;max-height:120px;line-height:1.35}.chib2{width:42px;height:42px;border-radius:50%;background:none;border:0;color:var(--muted);display:grid;place-items:center;flex:none}.chsd{width:44px;height:44px;border-radius:50%;flex:none;border:0;display:grid;place-items:center;background:linear-gradient(135deg,var(--g1),var(--g2));color:var(--gink,#fff)}.chsd:disabled{opacity:.6}
+.chpv{position:relative;display:inline-block;margin:0 0 8px 8px}.chpv img{height:84px;border-radius:12px;display:block}.chpv button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);border:0;display:grid;place-items:center}
+.chro{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 8px 4px 12px;color:var(--muted);font-size:13.5px}.chro span{display:flex;align-items:center;gap:8px}.chro button:not(.chb){width:42px;height:42px;border-radius:50%;background:var(--surface2);border:0;color:var(--ink);display:grid;place-items:center}.chro.f{justify-content:center;padding:2px 0}.chro.f .chb{width:100%;padding:13px;font-size:15.5px;border-radius:26px}
+.chpm{display:flex;flex-direction:column;padding:6px 0;min-width:230px}.chmi{display:flex;align-items:center;gap:14px;padding:13px 20px;background:none;border:0;color:var(--ink);font-size:15.5px;text-align:left}.chmi:active{background:var(--surface2)}.chmi.dg{color:#ef4444}
+.chrp{display:flex;gap:2px;padding:8px 8px}html body .pop39.chmid .popc.sheet{position:absolute!important;left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:auto!important;max-width:92%!important}.chrp button{font-size:26px;background:none;border:0;padding:6px 8px;border-radius:12px}.chrp button:active{background:var(--surface2)}
+.chdlg{padding:20px 20px 12px;min-width:270px}.chdlg b{font-size:17px;display:block;margin-bottom:8px;color:var(--ink)}.chdlg p{margin:0 0 16px;font-size:14px;line-height:1.5;color:var(--muted)}.chdlg div{display:flex;justify-content:flex-end;gap:6px}.chdlg button{padding:10px 16px;border-radius:12px;background:none;border:0;font:650 14.5px var(--font-display,inherit);color:var(--ink)}.chdlg button.dg{color:#ef4444}
+.chimg{position:absolute;inset:0;z-index:9600;background:#000;display:flex;align-items:center;justify-content:center}.chimg img{max-width:100%;max-height:100%}.chimg button{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;border:0;display:grid;place-items:center}
+`;
+const st=document.createElement('style');st.id='ch46';st.textContent=css;document.head.appendChild(st);
+setInterval(()=>{if(S.tab==='status'&&!S.chat&&NET.s)load()},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});
+})();
 </script>
 </body></html>
