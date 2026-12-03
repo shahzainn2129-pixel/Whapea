@@ -4550,7 +4550,7 @@ function ui(){document.querySelectorAll('.msb43,.rxb43').forEach(e=>e.remove());
   if(one)h+=B('msReply','replyF','Reply');
   h+=B('msDel','trashF','Delete');
   if(txt)h+=B('msCopy','copyF','Copy');
-  if(one&&m.type!=='call')h+=B('msFwd','fwdF','Forward');
+  if(ms.every(x=>x.type!=='call'&&!x.deleted))h+=B('msFwd','fwdF','Forward');
   if(one&&!txt)h+=B('msPin','pinF','Pin');
   if(one)h+=B('msMore','moreF','More');
   const bar=document.createElement('div');bar.className='msb43';bar.innerHTML=h;par.append(bar);bar.style.height=head.offsetHeight+'px';
@@ -4571,7 +4571,7 @@ Object.assign(ACT,{
  msClose:()=>clear(),
  msReply:()=>{const id=one();if(!id)return;clear();ACT.replyTo(id)},
  msCopy:async()=>{const ms=[...sel()||[]].map(find).filter(Boolean).sort((a,b)=>a.t-b.t);clear();try{await copyText(ms.map(m=>m.text).join('\n'));toast('Copied')}catch(e){toast('Could not copy')}},
- msFwd:()=>{const id=one();if(!id)return;clear();ACT.fwdPick(id)},
+ msFwd:()=>{const ids=[...sel()||[]];if(!ids.length)return;clear();ACT.fwdPick(ids.join(','))},
  msPin:()=>{const id=one();if(!id)return;clear();ACT.pinMsg(id)},
  msReact:v=>{const id=one();if(!id)return;clear();ACT.react(id+'|'+v)},
  msRxMore:()=>{const id=one();if(!id)return;const e=window.mkPage38('React',`<div class="rxg43">${EMO.slice(0,140).map(x=>`<button data-a="msReact2" data-v="${id}|${x}">${x}</button>`).join('')}</div>`)},
@@ -5130,6 +5130,93 @@ const css=`.p47b{padding:6px 0 30px!important}.p47 .s47{display:flex;flex-direct
 .fl47{display:block;position:relative;padding:10px 14px 12px;border-radius:14px;background:var(--surface2);border:1.5px solid transparent}.fl47>span{display:block;font-size:12px;font-weight:650;color:var(--muted);margin-bottom:4px}.fl47 textarea{width:100%;box-sizing:border-box;border:0;background:none;color:var(--ink);font-family:inherit;font-size:15.5px;outline:0;resize:none;line-height:1.45}.fl47 em{position:absolute;right:12px;top:10px;font-size:11.5px;color:var(--muted);font-style:normal}.fl47 em i{font-style:normal}.fl47.err{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.16)}.fl47.err>span{color:#ef4444}
 .tr47{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:46px 28px 10px}.tr47 h2{margin:14px 0 0;font:700 24px var(--font-display,inherit);color:var(--ink)}.tr47 p{margin:0;font-size:15px;line-height:1.6;color:var(--muted);max-width:320px}.dt47{display:flex;gap:7px;margin-top:20px}.dt47 i{width:7px;height:7px;border-radius:50%;background:var(--line)}.dt47 i.on{width:22px;border-radius:4px;background:var(--ink)}.tf47{display:flex;flex-direction:column;gap:10px;margin-top:20px}`;
 const st=document.createElement('style');st.id='pg47';st.textContent=css;document.head.appendChild(st);
+})();
+
+/* ---------- 9.47: forward page and photo editor ---------- */
+(()=>{
+const svg=(d,s=22)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const G={x:'<path d="M6 6l12 12M18 6 6 18"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',rl:'<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4.5h4.5"/>',rr:'<path d="M20 12a8 8 0 1 1-3-6.2M20 4v4.5h-4.5"/>',fl:'<path d="M12 3v18M8 7 3 12l5 5zM16 7l5 5-5 5z"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/>',send:'<path d="M5 12 20 5l-4 14-3.6-5.4z"/>'};
+const g=(k,s)=>svg(G[k],s);
+/* ===== forward ===== */
+const FW={sel:new Set(),ids:[]};
+const fm=i=>{const k=String(i);for(const c of chats){const m=c.msgs.find(x=>String(x.id)===k);if(m)return m}return null};
+const msgs=ids=>ids.map(fm).filter(Boolean).sort((a,b)=>(a.t||0)-(b.t||0));
+const okFwd=m=>m&&!m.deleted&&m.type!=='call'&&!m.once;
+const lab=c=>esc(cName(c));
+const subL=c=>c.type==='group'?'Group':c.type==='dm'&&P[c.cid]&&P[c.cid].user?'@'+esc(P[c.cid].user):'Chat';
+ACT.fwdPick=v=>{const ids=String(v).split(',').filter(Boolean),ms=msgs(ids);if(!ms.length)return;const ok=ms.filter(okFwd);
+ if(!ok.length){toast(ms.some(m=>m.once)?'View once messages cannot be forwarded':'This message cannot be forwarded');return}
+ FW.ids=ok.map(m=>String(m.id));FW.sel=new Set();FW.skip=ms.length-ok.length;
+ const e=window.mkPage38('Forward to','');e.id='fw47';e.classList.add('fw47');const s=e.querySelector('.sheet');
+ s.innerHTML=`<div class="fws"><span>${g('search',18)}<input id="fwq" placeholder="Search chats" autocomplete="off"></span></div><div id="fwl"></div><div style="height:96px"></div>`;
+ const f=document.createElement('div');f.className='fwf';f.id='fwf';e.append(f);fwDraw();
+ $('#fwq').oninput=fwDraw};
+function fwDraw(){const q=(($('#fwq')||{}).value||'').trim().toLowerCase(),L=$('#fwl');if(!L)return;
+ const cs=chats.filter(c=>!c.blocked&&c.id!=='self'&&(!q||cName(c).toLowerCase().includes(q))).sort((a,b)=>((last(b)||{}).t||0)-((last(a)||{}).t||0));
+ const me=chats.find(c=>c.id==='self');
+ L.innerHTML=cs.length?cs.map(c=>`<button class="fwr ${FW.sel.has(c.id)?'on':''}" data-a="fwdTog" data-v="${c.id}"><span class="fwa">${av(cHue(c),cName(c),'sm')}</span><span class="fwt"><b>${lab(c)}</b><small>${subL(c)}</small></span><i class="fwc">${g('check',16)}</i></button>`).join(''):`<div class="fwe"><b>${q?'No chats found':'No chats yet'}</b><p>${q?'Try another name.':'Start a chat first, then you can forward messages to it.'}</p></div>`;
+ fwBar()}
+function fwBar(){const f=$('#fwf');if(!f)return;const n=FW.sel.size,m=FW.ids.length;
+ f.innerHTML=`<div class="fwn">${n?[...FW.sel].map(id=>{const c=chatOf(id);return c?`<span>${lab(c)}</span>`:''}).join(''):`<em>${m>1?m+' messages selected':'Choose chats'}</em>`}</div><button class="fwb" data-a="fwdGo" ${n?'':'disabled'}>${g('send',20)}<span>Forward${n?' to '+n:''}</span></button>`}
+ACT.fwdTog=id=>{FW.sel.has(id)?FW.sel.delete(id):FW.sel.add(id);fwDraw()};
+ACT.fwdGo=()=>{if(!FW.sel.size)return;const ms=msgs(FW.ids).filter(okFwd);let n=0;
+ FW.sel.forEach(cid=>{const c=chatOf(cid);if(!c)return;ms.forEach(m=>{try{pushMsg(c,{...m,id:newId(),from:'me',t:Date.now()+n++,fwd:true,fwdN:(m.fwdN||0)+1,rx:{},star:false,reply:null,status:undefined,edited:false});}catch(e){}})});
+ const k=FW.sel.size,first=chatOf([...FW.sel][0]);document.querySelectorAll('.scrim').forEach(e=>e.remove());
+ toast(k===1?'Forwarded to '+cName(first):'Forwarded to '+k+' chats');try{render()}catch(e){}};
+/* ===== photo editor ===== */
+const RT=[['orig','Original',0],['sq','Square',1],['43','4:3',4/3],['34','3:4',3/4],['169','16:9',16/9],['916','9:16',9/16]];
+function edit(file,opt,cb){
+ const url=URL.createObjectURL(file),im=new Image();
+ im.onerror=()=>{URL.revokeObjectURL(url);cb(file)};
+ im.onload=()=>{URL.revokeObjectURL(url);run(im,opt||{},cb,file)};im.src=url}
+function run(im,opt,cb,orig){
+ const e=document.createElement('div');e.className='ed47';e.innerHTML=`<div class="edh"><button class="edi" data-ed="cancel" aria-label="Cancel">${g('x',24)}</button><b>Edit photo</b><button class="edd" data-ed="done">Done</button></div><div class="edst" id="edst"><canvas id="edc"></canvas></div><div class="edt"><div class="edr" id="edr">${(opt.round?RT.filter(r=>r[0]==='sq'):RT).map(r=>`<button data-ed="r" data-v="${r[0]}">${r[1]}</button>`).join('')}</div><div class="eda"><button data-ed="rl">${g('rl')}<span>Rotate left</span></button><button data-ed="rr">${g('rr')}<span>Rotate right</span></button><button data-ed="fl">${g('fl')}<span>Flip</span></button><button data-ed="reset"><span>Reset</span></button></div></div>`;
+ phone.append(e);
+ const st=e.querySelector('#edst'),cv=e.querySelector('#edc'),cx=cv.getContext('2d');
+ let base=document.createElement('canvas'),rot=0,flip=false,ratio=opt.ratio||0,s=1,tx=0,ty=0,fw=0,fh=0,W=0,H=0,dpr=Math.min(2,window.devicePixelRatio||1);
+ const bake=()=>{const w0=im.naturalWidth,h0=im.naturalHeight,q=rot%2?[h0,w0]:[w0,h0],k=Math.min(1,2400/Math.max(q[0],q[1]));base.width=Math.round(q[0]*k);base.height=Math.round(q[1]*k);const b=base.getContext('2d');b.save();b.translate(base.width/2,base.height/2);b.rotate(rot*Math.PI/2);if(flip)b.scale(-1,1);b.drawImage(im,-w0*k/2,-h0*k/2,w0*k,h0*k);b.restore()};
+ const layout=()=>{const r=st.getBoundingClientRect();W=Math.floor(r.width);H=Math.floor(r.height);cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
+  const R=ratio||base.width/base.height,mw=W-28,mh=H-28;fw=mw;fh=fw/R;if(fh>mh){fh=mh;fw=fh*R}minS();clamp();draw()};
+ const minS=()=>{const m=Math.max(fw/base.width,fh/base.height);if(s<m||!s)s=m;s=Math.max(s,m)};
+ const clamp=()=>{const mx=Math.max(0,(base.width*s-fw)/2),my=Math.max(0,(base.height*s-fh)/2);tx=Math.max(-mx,Math.min(mx,tx));ty=Math.max(-my,Math.min(my,ty))};
+ const draw=()=>{cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);const bw=base.width*s,bh=base.height*s,ox=W/2+tx-bw/2,oy=H/2+ty-bh/2,fx=(W-fw)/2,fy=(H-fh)/2;
+  cx.drawImage(base,ox,oy,bw,bh);cx.fillStyle='rgba(0,0,0,.62)';cx.fillRect(0,0,W,H);
+  cx.save();const rd=opt.round&&Math.abs(fw-fh)<1;cx.beginPath();if(rd){cx.arc(W/2,H/2,Math.min(fw,fh)/2,0,7)}else cx.rect(fx,fy,fw,fh);cx.clip();cx.drawImage(base,ox,oy,bw,bh);cx.restore();
+  cx.strokeStyle='rgba(255,255,255,.95)';cx.lineWidth=1.5;if(rd){cx.beginPath();cx.arc(W/2,H/2,Math.min(fw,fh)/2,0,7);cx.stroke()}else{cx.strokeRect(fx,fy,fw,fh);cx.lineWidth=.7;cx.strokeStyle='rgba(255,255,255,.45)';cx.beginPath();for(let i=1;i<3;i++){cx.moveTo(fx+fw*i/3,fy);cx.lineTo(fx+fw*i/3,fy+fh);cx.moveTo(fx,fy+fh*i/3);cx.lineTo(fx+fw,fy+fh*i/3)}cx.stroke();
+   cx.lineWidth=3;cx.strokeStyle='#fff';const L=18;[[fx,fy,1,1],[fx+fw,fy,-1,1],[fx,fy+fh,1,-1],[fx+fw,fy+fh,-1,-1]].forEach(([x,y,a,b])=>{cx.beginPath();cx.moveTo(x,y+b*L);cx.lineTo(x,y);cx.lineTo(x+a*L,y);cx.stroke()})}};
+ const mark=()=>e.querySelectorAll('#edr button').forEach(b=>{const r=RT.find(x=>x[0]===b.dataset.v);b.classList.toggle('on',(r[2]||0)===(ratio||0)||(!ratio&&r[0]==='orig'))});
+ const pts=new Map();let d0=0,s0=1;
+ cv.addEventListener('pointerdown',ev=>{cv.setPointerCapture(ev.pointerId);pts.set(ev.pointerId,[ev.clientX,ev.clientY]);if(pts.size===2){const a=[...pts.values()];d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);s0=s}});
+ cv.addEventListener('pointermove',ev=>{if(!pts.has(ev.pointerId))return;const p=pts.get(ev.pointerId);if(pts.size===1){tx+=ev.clientX-p[0];ty+=ev.clientY-p[1]}pts.set(ev.pointerId,[ev.clientX,ev.clientY]);if(pts.size===2){const a=[...pts.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(d0){s=s0*d/d0;minS();s=Math.min(s,Math.max(fw/base.width,fh/base.height)*8)}}clamp();draw()});
+ const up=ev=>{pts.delete(ev.pointerId);if(pts.size<2)d0=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ cv.addEventListener('wheel',ev=>{ev.preventDefault();s*=ev.deltaY<0?1.08:.93;minS();clamp();draw()},{passive:false});
+ const done=()=>{const k=Math.min(1,1600/Math.max(fw/s,fh/s)),ow=Math.round(fw/s*k),oh=Math.round(fh/s*k);const oc=document.createElement('canvas');oc.width=ow;oc.height=oh;const ox=oc.getContext('2d');
+  const sx=(base.width/2-(fw/2-tx)/s)*1,sy=(base.height/2-(fh/2-ty)/s);ox.drawImage(base,sx-0,sy-0,fw/s,fh/s,0,0,ow,oh);
+  oc.toBlob(b=>{e.remove();if(!b){cb(orig);return}try{cb(new File([b],'photo.jpg',{type:'image/jpeg'}))}catch(x){b.name='photo.jpg';cb(b)}},'image/jpeg',.9)};
+ e.addEventListener('click',ev=>{const t=ev.target.closest('[data-ed]');if(!t)return;const a=t.dataset.ed;
+  if(a==='cancel'){e.remove();return}if(a==='done'){done();return}
+  if(a==='r'){const r=RT.find(x=>x[0]===t.dataset.v);ratio=r[2];s=0;tx=ty=0;layout();mark();return}
+  if(a==='rl'||a==='rr'){rot=(rot+(a==='rr'?1:3))%4;bake();s=0;tx=ty=0;layout();return}
+  if(a==='fl'){flip=!flip;bake();tx=-tx;layout();return}
+  if(a==='reset'){rot=0;flip=false;ratio=opt.ratio||0;bake();s=0;tx=ty=0;layout();mark()}});
+ bake();requestAnimationFrame(()=>{layout();mark()})}
+window.imgEdit=edit;
+/* wrap pickFile so every photo picker gets the editor */
+const _pf=pickFile;
+pickFile=function(accept,cb){if(!/^image\//.test(accept||'')||window.__noEdit)return _pf(accept,cb);const o=window.__edOpt||{};window.__edOpt=null;
+ return _pf(accept,f=>{if(!f||!/^image\/(jpeg|png|webp)/.test(f.type||'')){cb(f);return}edit(f,o,cb)})};
+{const w=(n,o)=>{const a=ACT[n];if(typeof a!=='function')return;ACT[n]=function(){window.__edOpt=o;try{return a.apply(this,arguments)}finally{setTimeout(()=>{window.__edOpt=null},0)}}};
+ w('dpPick',{ratio:1,round:true});w('bnPick',{ratio:16/9});w('banPick',{ratio:16/9});
+ {const a=ACT.wpGallery;if(typeof a==='function')ACT.wpGallery=function(){window.__noEdit=true;try{return a.apply(this,arguments)}finally{setTimeout(()=>{window.__noEdit=false},0)}}}}
+const css=`.fw47 .sheet{padding:0!important}.fws{padding:8px 16px 6px}.fws span{display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:14px;padding:0 14px;color:var(--muted)}.fws input{flex:1;min-width:0;border:0;background:none;padding:13px 0;font-size:15px;color:var(--ink);outline:0}
+.fwr{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;padding:9px 16px;background:none;border:0;color:var(--ink);text-align:left}.fwr:active{background:var(--surface2)}.fwa{flex:none;display:grid}.fwt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.fwt b{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fwt small{font-size:12.5px;color:var(--muted)}
+.fwc svg{opacity:0}.fwr.on .fwc svg{opacity:1}.fwc{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:transparent;flex:none;transition:.15s}.fwr.on .fwc{background:linear-gradient(135deg,var(--g1,#1E4FE0),var(--g2,#1E4FE0));border-color:transparent;color:var(--gink,#fff)}
+.fwf{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}.fwn{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;font-size:13.5px;color:var(--ink);white-space:nowrap}.fwn span{background:var(--surface2);padding:6px 12px;border-radius:14px}.fwn em{font-style:normal;color:var(--muted)}
+.fwb{display:flex;align-items:center;gap:8px;padding:12px 20px;border-radius:24px;border:0;font:650 15px var(--font-display,inherit);background:linear-gradient(135deg,var(--g1,#1E4FE0),var(--g2,#1E4FE0));color:var(--gink,#fff);flex:none}.fwb:disabled{opacity:.4}.fwe{text-align:center;padding:40px 30px;color:var(--muted)}.fwe b{color:var(--ink);font-size:16px}.fwe p{margin:6px 0 0;font-size:13.5px}
+.ed47{position:absolute;inset:0;z-index:9700;background:#000;display:flex;flex-direction:column;color:#fff;touch-action:none}.edh{display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px}.edh b{font-size:16px;font-weight:600}.edi{width:44px;height:44px;border-radius:50%;background:none;border:0;color:#fff;display:grid;place-items:center}.edd{padding:9px 20px;border-radius:20px;border:0;background:#fff;color:#000;font:650 14.5px var(--font-display,inherit)}
+.edst{flex:1;min-height:0;position:relative}.edst canvas{position:absolute;inset:0;touch-action:none}.edt{padding:8px 0 calc(10px + env(safe-area-inset-bottom,0px));background:#0b0b0b}.edr{display:flex;gap:8px;overflow-x:auto;padding:6px 14px}.edr button{flex:none;padding:8px 15px;border-radius:18px;border:1.5px solid rgba(255,255,255,.25);background:none;color:#fff;font-size:13.5px}.edr button.on{background:#fff;color:#000;border-color:#fff}
+.eda{display:flex;justify-content:space-around;padding:10px 6px 2px}.eda button{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;color:#fff;font-size:11.5px;min-width:64px}.eda button span{opacity:.85}`;
+const st=document.createElement('style');st.id='ed47';st.textContent=css;document.head.appendChild(st);
 })();
 </script>
 </body></html>
