@@ -1062,10 +1062,10 @@ const ACT={
   closeSheet();sheet('Mute notifications',A('muteFor',v+'|'+8*36e5,'timer','8 hours')+A('muteFor',v+'|'+7*864e5,'timer','1 week')+A('muteFor',v+'|0','mute','Always'))},
  muteFor:v=>{const[id,ms]=v.split('|'),c=chatOf(id);if(!c)return;c.muted=true;c.muteUntil=+ms?Date.now()+(+ms):0;closeSheet();render();persistSoon();toast('Muted')},
  readAll:()=>{let n=0;chats.forEach(c=>{if(c.unread||c.mk){c.unread=0;c.mk=false;n++}});closeSheet();render();persistSoon();toast(n?'All chats marked as read':'No unread chats')},
- exportChat:v=>{const c=chatOf(v);if(!c)return;closeSheet();if(typeof Android==='undefined'||typeof Android.fileExport!=='function'){toast('Update the app to export chats');return}
+ exportChat:v=>{const c=chatOf(v);if(!c)return;closeSheet();if(typeof Android==='undefined'||typeof Android.saveB64!=='function'){toast('Update the app to export chats');return}
   const nm=c=>c.type==='dm'&&P[c.cid]?P[c.cid].name:(c.name||'Chat'),ln=c.msgs.filter(m=>!m.deleted).map(m=>{const d=new Date(m.t),w=m.from==='me'?ME.name:(P[m.from]?P[m.from].name:'?'),x=m.type==='text'?m.text:m.type==='call'?m.text:'<'+(m.type==='img'?'photo':m.type==='voice'?'voice message':m.type)+'>';return d.toLocaleDateString()+', '+d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' - '+w+': '+(x||'')}).join('\n');
   const b=btoa(unescape(encodeURIComponent('Chat with '+nm(c)+'\n\n'+ln)));
-  toast(Android.fileExport('data:text/plain;base64,'+b,'Vynk chat with '+nm(c).replace(/[^\w ]/g,'')+'.txt','text/plain')?'Saved to Downloads/Vynk':'Could not save the file')},
+  toast(Android.saveB64(b,'Vynk chat with '+nm(c).replace(/[^\w ]/g,'')+'.txt','text/plain')?'Saved to Downloads/Vynk':'Could not save the file')},
  cm_arch:v=>{chatOf(v).archived=true;closeSheet();if(S.chat)closeChat();render();toast('Chat archived')},
  cm_unread:v=>{const c=chatOf(v);if(c.unread||c.mk){c.unread=0;c.mk=false}else c.mk=true;closeSheet();render()},
  cm_clear:v=>{chatOf(v).msgs=[];closeSheet();refresh();toast('Chat cleared')},
@@ -4005,11 +4005,17 @@ html .mrow .b .filec .fi.callfi{background:var(--ink)!important;color:var(--bg)!
   const xo=len;let xr='xref\n0 6\n0000000000 65535 f \n';for(let i=1;i<=5;i++)xr+=String(off[i]).padStart(10,'0')+' 00000 n \n';push(enc(xr+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xo+'\n%%EOF'));
   const out=new Uint8Array(len);let o=0;parts.forEach(p=>{out.set(p,o);o+=p.length});return out}
  const mkRef=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',n=new Date(),p=v=>String(v).padStart(2,'0');let r='';for(let i=0;i<4;i++)r+=A[Math.floor(Math.random()*A.length)];return 'VYK-'+String(n.getFullYear()).slice(2)+p(n.getMonth()+1)+p(n.getDate())+'-'+r};
- const css=document.createElement('style');css.textContent='.vfprev{display:block;width:calc(100% - 32px);margin:4px 16px 14px;border-radius:12px;border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.12)}';document.head.append(css);
+ const css=document.createElement('style');css.textContent='.vfprev{display:block;width:calc(100% - 32px);margin:4px 16px 14px;border-radius:12px;border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.12)}.vfv{padding-bottom:30px}.vfref{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 16px 14px}.vfref b{font:700 17px var(--font-display,inherit);letter-spacing:.04em}.vfref small{color:var(--muted);font-size:12.5px}.vfnote{margin:10px 24px 0;font-size:12.5px;line-height:1.5;color:var(--muted)}.vgst span{text-transform:none!important;letter-spacing:0!important;font-size:13.5px!important;line-height:1.45!important;font-weight:400!important}.vgst b{font-weight:650!important}';document.head.append(css);
  async function files(){const d=SET.vfForm;const cv=await draw(d),jpg=cv.toDataURL('image/jpeg',.92),jb=jpg.split(',')[1];return{d,jpg,jb,w:cv.width,h:cv.height}}
- const save=(b64,name,mime)=>{if(typeof Android==='undefined'||typeof Android.saveB64!=='function'){toast('Update the app to save files');return}toast(Android.saveB64(b64,name,mime)?'Saved to Downloads/Vynk':'Could not save the file')};
- ACT.vfOpen=async()=>{if(!SET.vfForm){toast('No application form yet');return}closeSheet();let r;try{r=await files()}catch(e){toast('Could not create the form');return}
-  sheet('Application form',`<img class="vfprev" alt="Application form" src="${r.jpg}"><div class="note2" style="text-align:left;margin-bottom:6px">Reference <b>${esc(r.d.ref)}</b>. Keep this form. If your badge is not granted, send it to customer service.</div>${A('vfPdf','','down','Download as PDF','Saved in Downloads/Vynk')}${A('vfImg','','img','Save as image','JPG, for sharing')}${A('vfSupport','','chat','Send to customer service','Sends the form details to the Vynk team')}`)};
+ const save=(b64,name,mime)=>{const A=typeof Android==='undefined'?null:Android;if(!A||(typeof A.saveB64!=='function'&&typeof A.shareB64!=='function')){toast('Update the app to save files');return}
+  let ok=false;try{ok=typeof A.saveB64==='function'&&A.saveB64(b64,name,mime)}catch(e){}
+  if(ok){toast('Saved to Downloads/Vynk');return}
+  try{if(typeof A.shareB64==='function'&&A.shareB64(b64,name,mime)){toast('Choose where to save it');return}}catch(e){}
+  toast('Could not save the file. Use Share instead')};
+ ACT.vfShare=async()=>{try{const r=await files(),A=typeof Android==='undefined'?null:Android;if(!A||typeof A.shareB64!=='function'){toast('Update the app to share files');return}
+  if(!A.shareB64(b64u8(pdf(r.jb,r.w,r.h)),'Vynk-Verification-Form-'+r.d.ref+'.pdf','application/pdf'))toast('Could not share the file')}catch(e){toast('Could not create the PDF')}};
+ ACT.vfOpen=async()=>{if(!SET.vfForm){toast('No application form yet');return}let r;try{r=await files()}catch(e){toast('Could not create the form');return}
+  const e=window.mkPage38('Application form',`<div class="vfv"><img class="vfprev" alt="Application form" src="${r.jpg}"><div class="vfref"><small>Reference</small><b>${esc(r.d.ref)}</b><small>Submitted ${dfmt(r.d.t)}</small></div><div class="vbcard">${[['vfPdf','down','Download as PDF','Saved in Downloads/Vynk'],['vfImg','img','Save as image','JPG, saved in Downloads/Vynk'],['vfShare','send','Share or save elsewhere','Send it to any app, Drive or Files'],['vfSupport','chat','Send to customer service','Sends the form details to the Vynk team']].map(x=>`<button class="cirow" data-a="${x[0]}" data-v="">${ic(x[1],22)}<span class="grow">${x[2]}<small>${x[3]}</small></span></button>`).join('')}</div><p class="vfnote">Keep this form. If your badge is not granted, send it to customer service.</p></div>`);e.id='vfview'};
  ACT.vfPdf=async()=>{try{const r=await files();save(b64u8(pdf(r.jb,r.w,r.h)),'Vynk-Verification-Form-'+r.d.ref+'.pdf','application/pdf')}catch(e){toast('Could not create the PDF')}};
  ACT.vfImg=async()=>{try{const r=await files();save(r.jb,'Vynk-Verification-Form-'+r.d.ref+'.jpg','image/jpeg')}catch(e){toast('Could not save the image')}};
  ACT.vfSupport=async()=>{const d=SET.vfForm;if(!d)return;if(!NET.s){toast('Log in first');return}
@@ -4019,7 +4025,11 @@ html .mrow .b .filec .fi.callfi{background:var(--ink)!important;color:var(--bg)!
    const r=await o.apply(this,arguments);
    if(sn.name&&!document.querySelector('#vfn')){SET.vfForm=Object.assign({ref:mkRef(),t:Date.now(),user:(NET.s&&(NET.s.user||NET.s.username))||ME.user||''},sn);persistSoon();setTimeout(()=>ACT.vfDone(),500)}
    return r}}
- {const o=ACT.verifyReq;ACT.verifyReq=async function(){const r=await o.apply(this,arguments);try{const e=document.querySelector('#vrfp .vbb'),st=e&&e.querySelector('.vgst');if(e&&st&&SET.vfForm&&!e.querySelector('#vfrow'))st.insertAdjacentHTML('afterend','<div id="vfrow" class="vbcard" style="margin-top:12px"><button class="cirow" data-a="vfOpen">'+ic('file',22)+'<span class="grow">Application form<small>Download it or send it to customer service</small></span></button></div>')}catch(_){}return r}}
+ {const o=ACT.verifyReq;ACT.verifyReq=async function(){const r=await o.apply(this,arguments);try{
+   let row=null;if(NET.s){try{const a=await rpc('my_verify_form');row=a&&a[0]}catch(x){}}
+   if(row){const t=new Date(row.created_at).getTime(),dd=row.details||{},cur=SET.vfForm;
+    if(!cur||Math.abs((cur.t||0)-t)>12e4){const dt=new Date(t),p=v=>String(v).padStart(2,'0');SET.vfForm={ref:'VYK-'+String(dt.getFullYear()).slice(2)+p(dt.getMonth()+1)+p(dt.getDate())+'-'+String(row.id).padStart(4,'0'),t,user:(NET.s&&(NET.s.user||NET.s.username))||'',name:row.full_name||'',reason:row.reason||'',email:dd.email||'',website:dd.website||'',social1:dd.social1||'',social2:dd.social2||'',category:dd.category||'',country:dd.country||'',city:dd.city||'',followers:dd.followers||'',type:dd.type||'Individual'};persistSoon()}}
+   const e=document.querySelector('#vrfp .vbb');if(e&&SET.vfForm&&!e.querySelector('#vfrow')){const h='<div id="vfrow" class="vbcard" style="margin-top:12px"><button class="cirow" data-a="vfOpen">'+ic('file',22)+'<span class="grow">View application form<small>See it again, download PDF or image</small></span></button></div>',st=e.querySelector('.vgst');st?st.insertAdjacentHTML('afterend',h):e.insertAdjacentHTML('afterbegin',h)}}catch(_){}return r}}
  window.vfDraw=draw;
 })();
 
@@ -5016,9 +5026,9 @@ ACT.acctInfo=()=>open('Account info',async s=>{
  box(R('chat','Chats','Personal and group',String(chats.length))+R('users','Group chats','',String(gr))+R('chat','Messages on this phone','',nf(msgs))+R('db','Last backup','Saved online, locked with your password',SET.bkLast?new Date(SET.bkLast).toLocaleDateString(undefined,{day:'numeric',month:'short'}):'Never'),'Usage')+
  box(R('phone','This device',NATIVE?'Android app':'Browser','Signed in')+R('help','App version','',AV47),'Device')+
  box((NATIVE?`<button class="r47" data-a="acctData"><i>${g('down',20)}</i><span class="r7t"><b>Download my data</b><small>Your profile and chat list as a file</small></span><u>${g('chev',18)}</u></button>`:'')+R('edit','Edit profile','','','editProfile'),'Manage')},'acct47');
-ACT.acctData=()=>{if(typeof Android==='undefined'||typeof Android.fileExport!=='function'){toast('Update the app to download your data');return}
+ACT.acctData=()=>{if(typeof Android==='undefined'||typeof Android.saveB64!=='function'){toast('Update the app to download your data');return}
  const o={exported:new Date().toISOString(),profile:{name:ME.name,about:ME.about,username:NET.s&&NET.s.user},chats:chats.map(c=>({name:c.type==='dm'&&P[c.cid]?P[c.cid].name:c.name,type:c.type,messages:c.msgs.filter(m=>!m.deleted&&m.type==='text').map(m=>({time:new Date(m.t).toISOString(),from:m.from==='me'?'me':(P[m.from]?P[m.from].name:'?'),text:m.text}))}))};
- const b=btoa(unescape(encodeURIComponent(JSON.stringify(o,null,1))));toast(Android.fileExport('data:application/json;base64,'+b,'Vynk data.json','application/json')?'Saved to Downloads/Vynk':'Could not save the file')};
+ const b=btoa(unescape(encodeURIComponent(JSON.stringify(o,null,1))));toast(Android.saveB64(b,'Vynk data.json','application/json')?'Saved to Downloads/Vynk':'Could not save the file')};
 /* ---- privacy checkup ---- */
 ACT.privChk=()=>open('Privacy checkup',(s)=>{
  const items=[['lock','App lock','Ask for a code or fingerprint to open Vynk',!!SET.lockOn,'lockMenu'],['eye','Hide in recent apps','Also blocks screenshots',!!SET.secure,'secureTog'],['chat','Only contacts can message me','People you already chat with',SET.msgFrom==='contacts','msgPick'],['db','Chat backup password','Needed to restore chats on a new phone',!!SET.bkPw,'bkOpen']];
