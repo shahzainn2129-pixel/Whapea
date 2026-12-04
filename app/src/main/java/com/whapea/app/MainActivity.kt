@@ -536,6 +536,9 @@ class MainActivity : ComponentActivity() {
         fun saveB64(b64: String, name: String, mime: String): Boolean = Core.saveB64(b64, name, mime)
 
         @JavascriptInterface
+        fun lastCrash(): String = Core.lastCrash()
+
+        @JavascriptInterface
         fun shareB64(b64: String, name: String, mime: String): Boolean = Core.shareB64(b64, name, mime)
 
         @JavascriptInterface
