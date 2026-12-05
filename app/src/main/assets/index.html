@@ -5345,15 +5345,20 @@ const st=document.createElement('style');st.id='sec47';st.textContent=css;docume
 const KEY='vk_ai47',A={chats:[],cur:null,busy:false,img:null,left:null,who:null};
 const who=()=>(NET.s&&NET.s.uid)||'x';
 const svg=(d,s=22,sw=1.9)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const G={spark:'<path d="M11 3.2l1.9 5.4 5.4 1.9-5.4 1.9L11 17.8l-1.9-5.4-5.4-1.9 5.4-1.9z"/><path d="M18.6 3.4l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8z"/>',send:'<path d="M12 19V5M6 11l6-6 6 6"/>',clip:'<path d="m20.5 11.5-8.2 8.2a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.6 1.6 0 0 1-2.3-2.3l7.8-7.8"/>',hist:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/>',plus:'<path d="M12 5v14M5 12h14"/>',copy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',trash:'<path d="M4 7h16M10 3.5h4M6.5 7l.8 12a2 2 0 0 0 2 1.8h5.4a2 2 0 0 0 2-1.8l.8-12"/>',retry:'<path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',file:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'};
+const G={spark:'<path d="M11 3.2l1.9 5.4 5.4 1.9-5.4 1.9L11 17.8l-1.9-5.4-5.4-1.9 5.4-1.9z"/><path d="M18.6 3.4l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8z"/>',send:'<path d="M12 19V5M6 11l6-6 6 6"/>',clip:'<path d="m20.5 11.5-8.2 8.2a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.6 1.6 0 0 1-2.3-2.3l7.8-7.8"/>',hist:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/>',plus:'<path d="M12 5v14M5 12h14"/>',copy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',trash:'<path d="M4 7h16M10 3.5h4M6.5 7l.8 12a2 2 0 0 0 2 1.8h5.4a2 2 0 0 0 2-1.8l.8-12"/>',retry:'<path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',dl:'<path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',file:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'};
 const g=(k,s,w)=>svg(G[k],s,w);
 const NV='<path class="f" d="M10.6 2.8l2 5.6 5.6 2-5.6 2-2 5.6-2-5.6-5.6-2 5.6-2z"/><path class="f" d="M18.4 13.6l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z"/><path class="f" d="M18.6 2.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/>';
 try{if(typeof I==='object'){I.nvAi=NV;I.ai='<path d="M11 3.2l1.9 5.4 5.4 1.9-5.4 1.9L11 17.8l-1.9-5.4-5.4-1.9 5.4-1.9z"/><path d="M18.6 3.4l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8z"/>'}}catch(e){}
 const load=()=>{if(A.who===who())return;A.who=who();A.chats=[];A.cur=null;try{const j=JSON.parse(localStorage.getItem(KEY+':'+who())||'null');if(j){A.chats=Array.isArray(j.chats)?j.chats:[];A.cur=j.cur||null}}catch(e){}};
 const save=()=>{try{localStorage.setItem(KEY+':'+who(),JSON.stringify({cur:A.cur,chats:A.chats.slice(0,40).map(c=>({id:c.id,title:c.title,ts:c.ts,msgs:c.msgs.filter(m=>m.r!=='err').slice(-60)}))}))}catch(e){}};
 const cur=()=>A.chats.find(c=>c.id===A.cur);
+const inl=x=>esc(x).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
 const fmt=t=>String(t||'').split('```').map((p,i)=>{if(i%2){return '<pre>'+esc(p.replace(/^[a-z]*\n/i,'').replace(/\n$/,''))+'</pre>'}
- return esc(p).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/^#{1,3}\s+(.*)$/gm,'<b>$1</b>').replace(/^\s*[*-] /gm,'• ').replace(/\n/g,'<br>')}).join('');
+ return p.split('\n').map(l=>{let m;if(/^\s*(-{3,}|\*{3,})\s*$/.test(l))return '';if(!l.trim())return '<div class="ai-g"></div>';
+  if(m=l.match(/^\s*#{1,4}\s+(.*)$/))return '<div class="ai-h">'+inl(m[1])+'</div>';
+  if(m=l.match(/^\s*[*-]\s+(.*)$/))return '<div class="ai-li"><i>•</i><span>'+inl(m[1])+'</span></div>';
+  if(m=l.match(/^\s*(\d{1,2})[.)]\s+(.*)$/))return '<div class="ai-li"><i>'+m[1]+'.</i><span>'+inl(m[2])+'</span></div>';
+  return '<div class="ai-p">'+inl(l)+'</div>'}).join('')}).join('');
 const SUG=[['Write a polite message','Write a short, polite message I can send to a customer who is waiting for their order.'],['Explain simply','Explain how the internet works in simple words.'],['Translate to Urdu','Translate to Urdu: Thank you for your patience, your order will arrive tomorrow.'],['Plan my day','Help me plan a productive day with study, work and rest.']];
 function msgsHTML(){const c=cur();
  if(!c||!c.msgs.length)return `<div class="ai-e"><span class="ai-big">${g('spark',34,1.7)}</span><h2>Vynk AI</h2><p>Ask anything. Write, translate, learn or plan. Works in English, Urdu and Roman Urdu.</p><div class="ai-s">${SUG.map((s,i)=>`<button data-a="aiSug" data-v="${i}">${s[0]}</button>`).join('')}</div></div>`;
@@ -5383,7 +5388,13 @@ ACT.aiSend=()=>send((document.getElementById('aiT')||{}).value);
 ACT.aiSug=v=>send(SUG[+v][1]);
 ACT.aiRetry=()=>{const c=cur();if(!c)return;c.msgs=c.msgs.filter(m=>m.r!=='err');ask()};
 ACT.aiCopy=v=>{const c=cur(),m=c&&c.msgs[+v];if(!m)return;const done=()=>toast('Copied');try{navigator.clipboard.writeText(m.t).then(done,()=>toast('Could not copy'))}catch(e){toast('Could not copy')}};
-ACT.aiSave=v=>{const c=cur(),m=c&&c.msgs[+v];if(!m)return;A.sv=m.t;document.querySelectorAll('.pop39').forEach(x=>x.remove());const e=document.createElement('div');e.className='scrim pop39 chmid';e.innerHTML=`<div class="popc sheet"><div class="chdlg"><b>Save this answer</b><p>Choose a file type. Files are saved in Downloads, in the Vynk folder.</p><div style="flex-direction:column;align-items:stretch"><button data-a="aiFile" data-v="doc" style="text-align:left">Word document (.doc)</button><button data-a="aiFile" data-v="txt" style="text-align:left">Plain text (.txt)</button><button data-a="p47X" style="text-align:left;color:var(--muted)">Cancel</button></div></div></div>`;e.addEventListener('click',ev=>{if(ev.target===e)e.remove()});phone.append(e)};
+ACT.aiSave=v=>{const c=cur(),m=c&&c.msgs[+v];if(!m)return;A.sv=m.t;document.querySelectorAll('.pop39').forEach(x=>x.remove());const e=document.createElement('div');e.className='scrim pop39 chmid';
+ const opt=(k,tag,t,sub)=>`<button class="sv-o" data-a="aiFile" data-v="${k}"><span class="sv-t">${tag}</span><span class="sv-x"><b>${t}</b><small>${sub}</small></span><span class="sv-d">${g('dl',20)}</span></button>`;
+ e.innerHTML=`<div class="popc sheet sv47"><div class="sv-h"><span class="sv-i">${g('file',24)}</span><div><b>Save this answer</b><small>Saved to Downloads, in the Vynk folder</small></div></div>${opt('doc','DOC','Word document','Opens in Word, Google Docs and WPS')}${opt('txt','TXT','Plain text','Opens in any app')}<button class="sv-c" data-a="p47X">Cancel</button></div>`;
+ e.addEventListener('click',ev=>{if(ev.target===e)e.remove()});phone.append(e)};
+window.dlBubble=(name,ok,msg)=>{document.querySelectorAll('.dlb47').forEach(x=>x.remove());const e=document.createElement('div');e.className='dlb47'+(ok?'':' bad');
+ e.innerHTML=`<span class="dlb-i">${g(ok?'check':'x',22,2.4)}</span><span class="dlb-t"><b>${ok?(msg||'Saved'):'Could not save'}</b><small>${esc(name)}</small>${ok&&!msg?'<em>Downloads / Vynk</em>':''}</span>`;
+ e.onclick=()=>e.remove();phone.append(e);setTimeout(()=>{e.classList.add('out');setTimeout(()=>e.remove(),300)},4500)};
 ACT.aiFile=v=>{document.querySelectorAll('.pop39').forEach(x=>x.remove());const t=A.sv||'';if(!t)return;
  const b64=u=>{const b=new TextEncoder().encode(u);let r='';for(let i=0;i<b.length;i+=8192)r+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(r)};
  const d=new Date(),pad=n=>String(n).padStart(2,'0'),nm='Vynk AI '+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes());
@@ -5393,9 +5404,9 @@ ACT.aiFile=v=>{document.querySelectorAll('.pop39').forEach(x=>x.remove());const 
   data=b64('<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Vynk AI</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:12pt;line-height:1.5}h2{font-size:15pt}p{margin:0 0 8pt}</style></head><body>'+body+'<p style="color:#777;font-size:9pt;margin-top:24pt">Created with Vynk AI. AI can make mistakes. Check important information.</p></body></html>');name=nm+'.doc';mime='application/msword'}
  const An=typeof Android==='undefined'?null:Android;if(!An||(typeof An.saveB64!=='function'&&typeof An.shareB64!=='function')){toast('Update the app to save files');return}
  let ok=false;try{ok=typeof An.saveB64==='function'&&An.saveB64(data,name,mime)}catch(e){}
- if(ok){toast('Saved to Downloads/Vynk');return}
- try{if(typeof An.shareB64==='function'&&An.shareB64(data,name,mime)){toast('Choose where to save it');return}}catch(e){}
- toast('Could not save the file')};
+ if(ok){dlBubble(name,true);return}
+ try{if(typeof An.shareB64==='function'&&An.shareB64(data,name,mime)){dlBubble(name,true,'Choose where to save');return}}catch(e){}
+ dlBubble(name,false)};
 ACT.aiNew=()=>{if(A.busy)return;A.cur=null;A.img=null;save();if(S.tab==='ai')render();else ACT.tab('ai')};
 ACT.aiNoImg=()=>{A.img=null;const t=(document.getElementById('aiT')||{}).value;render();const e=document.getElementById('aiT');if(e&&t){e.value=t}};
 ACT.aiAttach=()=>{window.__noEdit=true;try{pickFile('image/*',f=>{const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1024/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);const url=cv.toDataURL('image/jpeg',.8);A.img={url,mime:'image/jpeg',b64:url.split(',')[1]};const t=(document.getElementById('aiT')||{}).value;render();const e=document.getElementById('aiT');if(e&&t)e.value=t};im.onerror=()=>toast('Could not open this photo');im.src=rd.result};rd.readAsDataURL(f)})}finally{setTimeout(()=>{window.__noEdit=false},0)}};
@@ -5427,6 +5438,22 @@ const css=document.createElement('style');css.id='ai47css';css.textContent=`
 .ai-pv{position:relative;display:inline-block;margin:0 0 6px 8px}.ai-pv img{height:64px;width:auto;border-radius:12px;display:block}.ai-pv button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center}
 .aih47{padding:6px 0 20px}.ail-r{display:flex;align-items:center;border-bottom:1px solid var(--line)}.ail-o{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:14px 16px;background:none;border:0;text-align:left;color:var(--ink)}.ail-t{min-width:0;display:flex;flex-direction:column;gap:2px}.ail-t b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ail-t small{color:var(--muted);font-size:12.5px}.ail-d{flex:none;width:48px;height:48px;background:none;border:0;color:var(--muted);display:grid;place-items:center}
 .nav.n5{align-self:center;width:auto;max-width:calc(100% - 20px);margin:0 auto 14px;padding:6px 10px;gap:4px;justify-content:center}.nav.n5 button{flex:0 1 58px;min-width:0}
+
+.ai-p,.ai-li,.ai-h{overflow-wrap:anywhere}.ai-p{margin:0}.ai-g{height:10px}
+.ai-h{margin:8px 0 4px;font:700 16px/1.35 var(--font-display,inherit);letter-spacing:-.01em;color:var(--ink)}
+.ai-li{display:flex;gap:10px;margin:3px 0}.ai-li i{flex:none;min-width:18px;font-style:normal;color:var(--muted);font-weight:600;text-align:right}.ai-li span{min-width:0}
+.ai-b{font-size:15.5px;line-height:1.6}.ai-b>.ai-g:first-child,.ai-b>.ai-h:first-child{margin-top:0}
+.sv47{width:min(340px,calc(100% - 40px));padding:18px 16px 12px;border-radius:24px}
+.sv-h{display:flex;align-items:center;gap:12px;padding:0 4px 14px}.sv-h b{display:block;font-size:17px;color:var(--ink)}.sv-h small{display:block;margin-top:2px;font-size:12.5px;color:var(--muted)}
+.sv-i{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--surface2,var(--accent-soft));color:var(--ink)}
+.sv-o{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:12px;margin:0 0 8px;border-radius:16px;border:1px solid var(--line);background:none;text-align:left;color:var(--ink)}.sv-o:active{background:var(--surface2,var(--accent-soft))}
+.sv-t{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--ink);color:var(--bg);font:800 12px var(--font-display,inherit);letter-spacing:.04em}
+.sv-x{flex:1;min-width:0}.sv-x b{display:block;font-size:15px;font-weight:650}.sv-x small{display:block;margin-top:2px;font-size:12px;line-height:1.35;color:var(--muted)}.sv-d{flex:none;color:var(--muted)}
+.sv-c{display:block;width:100%;padding:12px;margin-top:2px;border:0;background:none;border-radius:14px;color:var(--muted);font:600 15px var(--font-body,inherit)}
+.dlb47{position:absolute;left:14px;right:14px;bottom:96px;z-index:60;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:var(--ink);color:var(--bg);box-shadow:0 16px 40px -12px rgba(0,0,0,.55);animation:dlbin .28s cubic-bezier(.2,1.2,.4,1)}
+.dlb47.out{opacity:0;transform:translateY(10px);transition:.3s}@keyframes dlbin{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.dlb-i{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--good,#12a15a);color:#fff}.dlb47.bad .dlb-i{background:var(--bad,#e0383e)}
+.dlb-t{min-width:0;display:flex;flex-direction:column;gap:1px}.dlb-t b{font-size:15px}.dlb-t small{font-size:12.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dlb-t em{font-size:11.5px;opacity:.6;font-style:normal}
 `;document.head.appendChild(css);
 })();
 
