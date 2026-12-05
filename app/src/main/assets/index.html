@@ -3496,7 +3496,7 @@ document.head.insertAdjacentHTML('beforeend','<style>.dpv{position:absolute;inse
  setNative=function(row,sw,nc){RS={row,sw};const html=_sn(row,sw,nc),P_=parse(html);
   return P_.head+`<div class="setm">${P_.secs.map((x,i)=>`<button class="act setr" data-a="setSec" data-v="${i}"><span class="setic">${x.i.replace(/width="\d+"/,'width="22"').replace(/height="\d+"/,'height="22"')}</span><span class="grow">${esc(x.t)}<small>${esc(SUB[x.t]||'')}</small></span>${ic('chev',18)}</button>`).join('')}</div><div id="setres" hidden>${P_.secs.map(x=>x.b).join('')}</div>${P_.foot}<div style="height:40px"></div>`};
  document.addEventListener('input',e=>{if(e.target.id!=='sq')return;const q=e.target.value.trim(),r=document.querySelector('#setres'),m=document.querySelector('.setm');if(r)r.hidden=!q;if(m)m.hidden=!!q});
- const body=i=>{if(!RS)return'';const P_=parse(_sn(RS.row,RS.sw,true));const x=P_.secs[+i];return x?`<div class="setp">${x.b}</div>`:''};
+ const body=i=>{if(!RS)return'';const P_=parse(_sn(RS.row,RS.sw,true));const x=P_.secs[+i];return x?`<div class="setp">${window.setGrp?setGrp(x.b,x.t):x.b}</div>`:''};
  Object.assign(ACT,{setSec:v=>{if(!RS)return;const P_=parse(_sn(RS.row,RS.sw,true)),x=P_.secs[+v];if(!x)return;const e=page('setp',esc(x.t),body(v));e.dataset.i=v}});
  document.addEventListener('click',e=>{const pg=e.target.closest('#setp');if(!pg||e.target.closest('.vbh'))return;setTimeout(()=>{const g=document.querySelector('#setp');if(g){const b=g.querySelector('.vbb');if(b)b.innerHTML=body(g.dataset.i)}},120)},true);
  document.head.insertAdjacentHTML('beforeend','<style>#setp{z-index:15}.setr{padding:14px 16px}.setic{width:38px;height:38px;border-radius:12px;background:var(--surface2);display:grid;place-items:center;flex:none}.setm{margin-top:6px}.setp{padding-top:4px}.setp .act{padding:14px 20px}</style>')}
@@ -5425,6 +5425,40 @@ const note=e=>{const r=e.target&&e.target.closest&&e.target.closest('[data-a="op
 document.addEventListener('click',e=>{if(!e.isTrusted||e.detail===0)return;
  const r=e.target&&e.target.closest&&e.target.closest('[data-a="open"],[data-a="openCid"]');if(!r)return;
  if(D.row!==r||Date.now()-D.t>2500){e.stopImmediatePropagation();e.preventDefault()}},true);
+})();
+
+/* ---------- 9.48: grouped, consistent settings pages ---------- */
+(()=>{
+try{if(typeof I==='object'&&!I.mail)I.mail='<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 8 8 6 8-6"/>'}catch(e){}
+const SPEC={
+'Account':[['Profile',['editProfile','langPick']],['Membership',['plus']],['Sign in and security',['netAcct','chPw']],['Your data',['acctInfo']]],
+'Business and ads':[['Promote',['adNew','adMine']],['Business',['bizHome','bizDash']]],
+'Privacy':[['Account security',['privChk','tsv','recEmail','lockMenu','secureTog']],['Who can see you',['msgPick','sw']],['People',['cfOpen','blocked']]],
+'Notifications':[['Alerts',['notifHelp','quietHrs']],['Privacy',['npTog']]],
+'Chats':[['Presence and privacy',['vibePick','stealthTog']],['Appearance',['themePick','tcPick','navPick','bgPick','bubPick','fsPick']],['Sounds',['sndTog','ringPick','mtonePick']],['Chat behaviour',['sw','qualityPick']],['Manage',['clrAsk']]],
+'Storage and data':[['Usage',['dataUse','storMgr']],['Backup',['bkOpen']]],
+'Help':[['Support',['supportHub','helpCenter','featGuide','reportProb']],['Vynk',['invite','updCheck','whatsNew']],['About',['terms','privPol','appinfo']]]};
+window.setGrp=(html,title)=>{const spec=SPEC[title];if(!spec)return html;
+ const d=document.createElement('div');d.innerHTML=html;const kids=[...d.children],used=new Set(),out=[];
+ spec.forEach(([h,acts])=>{const rows=kids.filter(k=>!used.has(k)&&k.dataset&&acts.includes(k.dataset.a));rows.forEach(k=>used.add(k));
+  if(rows.length)out.push(`<div class="vbsec">${h}</div><div class="vbcard">${rows.map(r=>{if(r.dataset.a==='clrAsk')r.classList.add('bad');return r.outerHTML}).join('')}</div>`)});
+ const rest=kids.filter(k=>!used.has(k));
+ const left=rest.filter(k=>k.dataset&&k.dataset.a);if(left.length)out.push(`<div class="vbsec">More</div><div class="vbcard">${left.map(r=>r.outerHTML).join('')}</div>`);
+ return out.join('')+rest.filter(k=>!(k.dataset&&k.dataset.a)).map(k=>k.outerHTML).join('')+'<div style="height:28px"></div>'};
+const css=document.createElement('style');css.textContent=`
+.setp .vbcard{margin:0 16px;border:0;background:var(--surface2);border-radius:18px}
+.setp .vbcard>.act,.setp .vbcard>[data-a]{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;padding:12px 16px;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;border-radius:0;color:var(--ink);min-height:62px}
+.setp .vbcard>:last-child{border-bottom:0}
+.setp .vbcard>.act>svg:first-child{flex:none;width:38px;height:38px;padding:8px;box-sizing:border-box;border-radius:11px;background:var(--bg)}
+.setp .vbcard>.act .grow{flex:1;min-width:0;font-size:15.5px;font-weight:600}
+.setp .vbcard>.act small{display:block;margin-top:2px;font-size:12.5px;font-weight:400;color:var(--muted);line-height:1.4}
+.setp .vbcard>.act .val{flex:none;max-width:42%;text-align:right;font-size:13.5px;color:var(--muted)}
+.setp .vbcard>.act.bad,.setp .vbcard>.act.bad .grow{color:var(--bad)}
+.setp .vbcard>.act:active{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.setp .vbsec{padding:20px 20px 8px;font:700 12px var(--font-display,inherit);letter-spacing:.07em}
+.setp .vbsec:first-child{padding-top:10px}
+.sw2{background:color-mix(in srgb,var(--ink) 22%,transparent)}.sw2.on{background:var(--ink)!important}.sw2.on:after{background:var(--bg)!important}
+`;document.head.appendChild(css);
 })();
 
 </script>
