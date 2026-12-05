@@ -5366,7 +5366,7 @@ window.aiBody=aiHTML;
 const draw=(keep)=>{const m=document.getElementById('aiM');if(!m)return;m.innerHTML=msgsHTML();m.scrollTop=m.scrollHeight};
 const busyUi=()=>{const b=document.getElementById('aiS');if(b)b.disabled=A.busy};
 document.addEventListener('input',e=>{if(e.target.id==='aiT'){e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,120)+'px'}});
-const errText=(s,j)=>{const e=j&&j.error;return e==='limit'?"You have used today's free questions. Try again tomorrow.":e==='not_configured'?'Vynk AI is not available yet. Please try again later.':e==='busy'?'The AI is busy right now. Try again in a minute.':s===401?'Please log out and log in again.':'Could not get an answer. Check your internet and try again.'};
+const errText=(s,j)=>{const e=j&&j.error;return e==='limit'?"You have used today's free questions. Try again tomorrow.":e==='not_configured'?'Vynk AI is not available yet. Please try again later.':e==='busy'?'The AI is busy right now. Try again in a minute.':(e==='upstream'||e==='empty')?'The AI service could not answer right now. Please try again in a few minutes.':s===401?'Please log out and log in again.':'Could not get an answer. Check your internet and try again.'};
 async function ask(){const c=cur();if(!c||A.busy)return;const hist=c.msgs.filter(m=>m.r!=='err').slice(-16).map(m=>({role:m.r==='user'?'user':'model',text:m.t}));if(!hist.length||hist[hist.length-1].role!=='user')return;
  const im=A.img;A.img=null;A.busy=true;draw();busyUi();
  try{const body={messages:hist};if(im)body.image={mime:im.mime,data:im.b64};
