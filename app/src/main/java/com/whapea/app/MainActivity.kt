@@ -175,7 +175,64 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         prox(false)
+        try { tts?.stop(); tts?.shutdown() } catch (_: Exception) { }
+        tts = null
         super.onDestroy()
+    }
+
+    // ---------- read aloud ----------
+    private var tts: android.speech.tts.TextToSpeech? = null
+    private var ttsReady = false
+    private var ttsFailed = false
+    private var ttsPending: Pair<String, String>? = null
+
+    private fun ttsStart() {
+        if (tts != null) return
+        tts = android.speech.tts.TextToSpeech(applicationContext) { st ->
+            if (st == android.speech.tts.TextToSpeech.SUCCESS) {
+                ttsReady = true
+                tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                    override fun onStart(id: String?) {}
+                    override fun onDone(id: String?) { if (id == "last") js("window.aiSpeakDone&&aiSpeakDone()") }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(id: String?) { js("window.aiSpeakDone&&aiSpeakDone()") }
+                })
+                ttsPending?.let { ttsPending = null; ttsSay(it.first, it.second) }
+            } else {
+                ttsFailed = true
+                ttsPending = null
+                js("window.aiSpeakFail&&aiSpeakFail()")
+            }
+        }
+    }
+
+    private fun ttsSay(text: String, lang: String) {
+        val t = tts ?: return
+        val want = when (lang) {
+            "ur" -> listOf(java.util.Locale("ur", "PK"), java.util.Locale("hi", "IN"), java.util.Locale.US)
+            "hi" -> listOf(java.util.Locale("hi", "IN"), java.util.Locale.US)
+            else -> listOf(java.util.Locale.US, java.util.Locale.UK)
+        }
+        var used = false
+        for (l in want) {
+            val r = t.isLanguageAvailable(l)
+            if (r >= android.speech.tts.TextToSpeech.LANG_AVAILABLE) { t.language = l; used = true; break }
+        }
+        if (!used) { js("window.aiSpeakFail&&aiSpeakFail()"); return }
+        val max = 3000
+        val parts = ArrayList<String>()
+        var rest = text.trim()
+        while (rest.length > max) {
+            var cut = rest.lastIndexOf('.', max)
+            if (cut < 800) cut = rest.lastIndexOf(' ', max)
+            if (cut < 1) cut = max
+            parts.add(rest.substring(0, cut + 1)); rest = rest.substring(cut + 1).trim()
+        }
+        if (rest.isNotEmpty()) parts.add(rest)
+        t.stop()
+        parts.forEachIndexed { i, part ->
+            t.speak(part, if (i == 0) android.speech.tts.TextToSpeech.QUEUE_FLUSH else android.speech.tts.TextToSpeech.QUEUE_ADD, null, if (i == parts.size - 1) "last" else "p$i")
+        }
     }
 
     /** Opened again from recents: the old notification extras must not run a second time. */
@@ -537,6 +594,20 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun lastCrash(): String = Core.lastCrash()
+
+        @JavascriptInterface
+        fun speak(text: String, lang: String): Boolean {
+            if (ttsFailed) return false
+            runOnUiThread {
+                if (ttsReady) ttsSay(text, lang) else { ttsPending = Pair(text, lang); ttsStart() }
+            }
+            return true
+        }
+
+        @JavascriptInterface
+        fun stopSpeak() {
+            runOnUiThread { try { tts?.stop() } catch (_: Exception) { } }
+        }
 
         @JavascriptInterface
         fun shareB64(b64: String, name: String, mime: String): Boolean = Core.shareB64(b64, name, mime)
