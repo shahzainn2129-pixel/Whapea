@@ -5417,5 +5417,15 @@ const css=document.createElement('style');css.id='ai47css';css.textContent=`
 `;document.head.appendChild(css);
 })();
 
+/* ---------- 9.48: stop accidental chat opening (ghost taps) ---------- */
+(()=>{
+const D={row:null,t:0},born=Date.now();
+const note=e=>{const r=e.target&&e.target.closest&&e.target.closest('[data-a="open"],[data-a="openCid"]');D.row=r||null;D.t=Date.now()};
+['touchstart','pointerdown','mousedown'].forEach(n=>document.addEventListener(n,note,true));
+document.addEventListener('click',e=>{if(!e.isTrusted||e.detail===0)return;
+ const r=e.target&&e.target.closest&&e.target.closest('[data-a="open"],[data-a="openCid"]');if(!r)return;
+ if(D.row!==r||Date.now()-D.t>2500){e.stopImmediatePropagation();e.preventDefault()}},true);
+})();
+
 </script>
 </body></html>
