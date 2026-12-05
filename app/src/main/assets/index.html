@@ -5353,7 +5353,7 @@ const load=()=>{if(A.who===who())return;A.who=who();A.chats=[];A.cur=null;try{co
 const save=()=>{try{localStorage.setItem(KEY+':'+who(),JSON.stringify({cur:A.cur,chats:A.chats.slice(0,40).map(c=>({id:c.id,title:c.title,ts:c.ts,msgs:c.msgs.filter(m=>m.r!=='err').slice(-60)}))}))}catch(e){}};
 const cur=()=>A.chats.find(c=>c.id===A.cur);
 const fmt=t=>String(t||'').split('```').map((p,i)=>{if(i%2){return '<pre>'+esc(p.replace(/^[a-z]*\n/i,'').replace(/\n$/,''))+'</pre>'}
- return esc(p).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/^\s*[*-] /gm,'• ').replace(/\n/g,'<br>')}).join('');
+ return esc(p).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/^#{1,3}\s+(.*)$/gm,'<b>$1</b>').replace(/^\s*[*-] /gm,'• ').replace(/\n/g,'<br>')}).join('');
 const SUG=[['Write a polite message','Write a short, polite message I can send to a customer who is waiting for their order.'],['Explain simply','Explain how the internet works in simple words.'],['Translate to Urdu','Translate to Urdu: Thank you for your patience, your order will arrive tomorrow.'],['Plan my day','Help me plan a productive day with study, work and rest.']];
 function msgsHTML(){const c=cur();
  if(!c||!c.msgs.length)return `<div class="ai-e"><span class="ai-big">${g('spark',34,1.7)}</span><h2>Vynk AI</h2><p>Ask anything. Write, translate, learn or plan. Works in English, Urdu and Roman Urdu.</p><div class="ai-s">${SUG.map((s,i)=>`<button data-a="aiSug" data-v="${i}">${s[0]}</button>`).join('')}</div></div>`;
