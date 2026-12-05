@@ -698,23 +698,25 @@ const tg=on=>`<span class="tg ${on?'on':''}"></span>`;
 function render(){try{return __render0.apply(this,arguments)}finally{try{if(SET.tutPending&&ME.name&&NATIVE&&!document.getElementById('tut'))ACT.tutOpen()}catch(e){}}}
 function __render0(){persistSoon();if(NATIVE&&!ME.name){$('#main').innerHTML=obHTML();return}
   const unread=chats.filter(c=>!c.archived&&(c.unread||c.mk)).length;
-  const tabs=NATIVE?[['chats','nvChat','Chats'],['calls','nvCall','Calls'],['status','nvStat','Status'],['me','nvMe','Profile']]:[['chats','chat','Chats'],['status','status','Status'],['calls','phone','Calls'],['set','gear','Settings']];
+  const tabs=NATIVE?[['chats','nvChat','Chats'],['calls','nvCall','Calls'],['status','nvStat','Status'],['ai','nvAi','AI'],['me','nvMe','Profile']]:[['chats','chat','Chats'],['status','status','Status'],['calls','phone','Calls'],['ai','ai','AI'],['set','gear','Settings']];
   let top='',body='',fab='';
   if(S.tab==='chats'){top=topbar('Vynk',true,true);body=chatsHTML();fab=`<button class="fab" data-a="newChat" aria-label="New chat">${ic('chat',24)}</button>`}
   if(S.tab==='status'){top=topbar('Status',false,false);body=statusHTML();fab=`<button class="fab" data-a="addStatus" aria-label="Add status">${ic('edit',24)}</button>`}
   if(S.tab==='calls'){top=topbar('Calls',false,false);body=callsHTML();fab=`<button class="fab" data-a="newCall" aria-label="New call">${ic('phone',24)}</button>`}
   if(S.tab==='set'){top=topbar('Settings',false,false);body=setHTML()}
+  if(S.tab==='ai'&&window.aiTop){top=window.aiTop();body=window.aiBody();fab=''}
   if(NATIVE){
     const bk=(to,t)=>`<div class="top ig"><button class="ib" data-a="tab" data-v="${to}" aria-label="Back">${ic('back',24)}</button><div class="brand c">${t}</div><span class="hr"></span></div>`;
     if(S.tab==='chats'){top=`<div class="top vkt"><div class="vkh">Chats</div><div class="hr43"><button class="ib ibn43" data-a="notifs" aria-label="Notifications">${ic('bell',24)}${window.bellBadge?bellBadge():''}</button><button class="ib" data-a="chatsMenu" aria-label="Menu">${ic('more',26)}</button></div></div><div class="searchbar vks">${ic('search',18)}<input id="q" placeholder="Search chats" value="${esc(S.q)}" autocomplete="off"></div>`;body=chatsHTML();fab=`<button class="fab" data-a="newChat" aria-label="New chat">${ic('useradd',32)}</button>`}
     if(S.tab==='calls'){top=vkTop('Calls');body=callsVk();fab=`<button class="fab" data-a="newCall" aria-label="New call">${ic('phoneplus',32)}</button>`}
+    if(S.tab==='ai'){top=window.aiTop();body=window.aiBody();fab=''}
     if(S.tab==='me'){top=`<div class="top vkt"><div class="vkh">Profile</div><span class="hr"><button class="ib" data-a="plus" aria-label="Vynk Plus">${vbSvg(24)}</button><button class="ib" data-a="tab" data-v="set" aria-label="Settings">${ic('gear',24)}</button></span></div>`;body=profVk();fab=''}
     if(S.tab==='status'){top=vkTop('Updates');body=statusVk();fab=`<button class="fab" data-a="addStatus" aria-label="Add status">${ic('camera',30)}</button>`}
     if(S.tab==='store'){top=bk('chats',stTitle());body=storeHTML();fab=''}
     if(S.tab==='set'){top=bk('me','Settings and privacy');body=`<div class="searchbar" style="margin:6px 16px 4px">${ic('search',18)}<input id="sq" placeholder="Search" autocomplete="off"></div>`+setHTML()}
   }
   const m=$('#main'),sc=m.querySelector('.body')?.scrollTop||0,qid=document.activeElement?.id,qv=qid==='q'||qid==='sq'||qid==='vq';
-  const navH=`<nav class="nav">${tabs.map(([k,i,l])=>`<button data-a="tab" data-v="${k}" class="${navTab(S.tab)===k?'on':''}" aria-label="${l}"><span class="pill">${i==='avatar'?`<span class="navav">${okImg(ME.dp)?`<img src="${ME.dp}" alt="">`:PERSON}</span>`:ic(i,i==='home'?25:24)}${k==='chats'&&unread?`<span class="badge">${unread}</span>`:''}</span>${l}</button>`).join('')}</nav>`;
+  const navH=`<nav class="nav${tabs.length>4?' n5':''}">${tabs.map(([k,i,l])=>`<button data-a="tab" data-v="${k}" class="${navTab(S.tab)===k?'on':''}" aria-label="${l}"><span class="pill">${i==='avatar'?`<span class="navav">${okImg(ME.dp)?`<img src="${ME.dp}" alt="">`:PERSON}</span>`:ic(i,i==='home'?25:24)}${k==='chats'&&unread?`<span class="badge">${unread}</span>`:''}</span>${l}</button>`).join('')}</nav>`;
   m.innerHTML=`${top}<div class="body" id="body">${body}</div>${fab}${navH}`;
   m.querySelector('.body').scrollTop=sc;if(qv){const q=$('#'+qid);q.focus();q.setSelectionRange(q.value.length,q.value.length)}
 }
@@ -5336,6 +5338,83 @@ const css=`.pin47{position:absolute;inset:0;z-index:9800;background:var(--bg);di
 @media (min-width:760px){html body{background:var(--surface2)!important}.stage .phone{max-width:720px!important;margin-left:auto!important;margin-right:auto!important;box-shadow:0 0 0 1px var(--line)}.pin47,.ed47{max-width:720px}}
 @media (orientation:landscape) and (max-height:520px){.pk-p{grid-template-columns:repeat(6,64px);gap:8px 12px}.pk-p button{width:64px;height:50px;font-size:22px}.pk-h{max-height:none;padding-top:12px}.pk-i{display:none}.pk-p span{display:none}.gcp47{height:86%}}`;
 const st=document.createElement('style');st.id='sec47';st.textContent=css;document.head.appendChild(st);
+})();
+
+/* ---------- 9.48: AI tab ---------- */
+(()=>{
+const KEY='vk_ai47',A={chats:[],cur:null,busy:false,img:null,left:null,who:null};
+const who=()=>(NET.s&&NET.s.uid)||'x';
+const svg=(d,s=22,sw=1.9)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const G={spark:'<path d="M11 3.2l1.9 5.4 5.4 1.9-5.4 1.9L11 17.8l-1.9-5.4-5.4-1.9 5.4-1.9z"/><path d="M18.6 3.4l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8z"/>',send:'<path d="M12 19V5M6 11l6-6 6 6"/>',clip:'<path d="m20.5 11.5-8.2 8.2a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.6 1.6 0 0 1-2.3-2.3l7.8-7.8"/>',hist:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/>',plus:'<path d="M12 5v14M5 12h14"/>',copy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',trash:'<path d="M4 7h16M10 3.5h4M6.5 7l.8 12a2 2 0 0 0 2 1.8h5.4a2 2 0 0 0 2-1.8l.8-12"/>',retry:'<path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'};
+const g=(k,s,w)=>svg(G[k],s,w);
+const NV='<path class="f" d="M10.6 2.8l2 5.6 5.6 2-5.6 2-2 5.6-2-5.6-5.6-2 5.6-2z"/><path class="f" d="M18.4 13.6l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z"/><path class="f" d="M18.6 2.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/>';
+try{if(typeof I==='object'){I.nvAi=NV;I.ai='<path d="M11 3.2l1.9 5.4 5.4 1.9-5.4 1.9L11 17.8l-1.9-5.4-5.4-1.9 5.4-1.9z"/><path d="M18.6 3.4l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8z"/>'}}catch(e){}
+const load=()=>{if(A.who===who())return;A.who=who();A.chats=[];A.cur=null;try{const j=JSON.parse(localStorage.getItem(KEY+':'+who())||'null');if(j){A.chats=Array.isArray(j.chats)?j.chats:[];A.cur=j.cur||null}}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY+':'+who(),JSON.stringify({cur:A.cur,chats:A.chats.slice(0,40).map(c=>({id:c.id,title:c.title,ts:c.ts,msgs:c.msgs.filter(m=>m.r!=='err').slice(-60)}))}))}catch(e){}};
+const cur=()=>A.chats.find(c=>c.id===A.cur);
+const fmt=t=>String(t||'').split('```').map((p,i)=>{if(i%2){return '<pre>'+esc(p.replace(/^[a-z]*\n/i,'').replace(/\n$/,''))+'</pre>'}
+ return esc(p).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/^\s*[*-] /gm,'• ').replace(/\n/g,'<br>')}).join('');
+const SUG=[['Write a polite message','Write a short, polite message I can send to a customer who is waiting for their order.'],['Explain simply','Explain how the internet works in simple words.'],['Translate to Urdu','Translate to Urdu: Thank you for your patience, your order will arrive tomorrow.'],['Plan my day','Help me plan a productive day with study, work and rest.']];
+function msgsHTML(){const c=cur();
+ if(!c||!c.msgs.length)return `<div class="ai-e"><span class="ai-big">${g('spark',34,1.7)}</span><h2>Vynk AI</h2><p>Ask anything. Write, translate, learn or plan. Works in English, Urdu and Roman Urdu.</p><div class="ai-s">${SUG.map((s,i)=>`<button data-a="aiSug" data-v="${i}">${s[0]}</button>`).join('')}</div></div>`;
+ return c.msgs.map((m,i)=>m.r==='user'?`<div class="ai-u"><div>${m.p?`<span class="ai-ph">${g('clip',14)} Photo</span>`:''}${fmt(m.t)}</div></div>`:m.r==='err'?`<div class="ai-a err"><div>${esc(m.t)}</div><div class="ai-ac"><button data-a="aiRetry">${g('retry',15)} Try again</button></div></div>`:`<div class="ai-a"><span class="ai-av">${g('spark',16,2)}</span><div class="ai-b">${fmt(m.t)}<div class="ai-ac"><button data-a="aiCopy" data-v="${i}" aria-label="Copy">${g('copy',15)} Copy</button></div></div></div>`).join('')+(A.busy?`<div class="ai-a"><span class="ai-av">${g('spark',16,2)}</span><div class="ai-b"><span class="ai-t"><i></i><i></i><i></i></span></div></div>`:'')}
+function aiHTML(){load();
+ if(!NET.s)return `<div class="ai47"><div class="ai-e"><span class="ai-big">${g('lock',32,1.7)}</span><h2>Log in to use Vynk AI</h2><p>Vynk AI works with your internet account.</p><button class="ai-go" data-a="netAcct">Log in</button></div></div>`;
+ return `<div class="ai47"><div class="ai-m" id="aiM">${msgsHTML()}</div><div class="ai-c">${A.img?`<div class="ai-pv"><img src="${A.img.url}" alt=""><button data-a="aiNoImg" aria-label="Remove photo">${g('x',14,2.4)}</button></div>`:''}<div class="ai-r"><button class="ai-i" data-a="aiAttach" aria-label="Attach photo">${g('clip',21)}</button><textarea id="aiT" rows="1" placeholder="Ask Vynk AI" maxlength="3000"></textarea><button class="ai-send" id="aiS" data-a="aiSend" aria-label="Send">${g('send',20,2.4)}</button></div><div class="ai-n">${A.left!=null?A.left+' free questions left today. ':''}AI can make mistakes. Check important information.</div></div></div>`}
+window.aiTop=()=>`<div class="top vkt"><div class="vkh">AI</div><span class="hr"><button class="ib" data-a="aiHist" aria-label="AI chats">${g('hist',25)}</button><button class="ib" data-a="aiNew" aria-label="New AI chat">${g('plus',26)}</button></span></div>`;
+window.aiBody=aiHTML;
+const draw=(keep)=>{const m=document.getElementById('aiM');if(!m)return;m.innerHTML=msgsHTML();m.scrollTop=m.scrollHeight};
+const busyUi=()=>{const b=document.getElementById('aiS');if(b)b.disabled=A.busy};
+document.addEventListener('input',e=>{if(e.target.id==='aiT'){e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,120)+'px'}});
+const errText=(s,j)=>{const e=j&&j.error;return e==='limit'?"You have used today's free questions. Try again tomorrow.":e==='not_configured'?'Vynk AI is not available yet. Please try again later.':e==='busy'?'The AI is busy right now. Try again in a minute.':s===401?'Please log out and log in again.':'Could not get an answer. Check your internet and try again.'};
+async function ask(){const c=cur();if(!c||A.busy)return;const hist=c.msgs.filter(m=>m.r!=='err').slice(-16).map(m=>({role:m.r==='user'?'user':'model',text:m.t}));if(!hist.length||hist[hist.length-1].role!=='user')return;
+ const im=A.img;A.img=null;A.busy=true;draw();busyUi();
+ try{const body={messages:hist};if(im)body.image={mime:im.mime,data:im.b64};
+  const r=await sb('/functions/v1/ai-chat',{m:'POST',b:body});let j=null;try{j=await r.json()}catch(e){}
+  if(r.ok&&j&&j.text){c.msgs.push({r:'model',t:j.text});if(typeof j.left==='number')A.left=j.left}else c.msgs.push({r:'err',t:errText(r.status,j)})}
+ catch(e){c.msgs.push({r:'err',t:errText(0,null)})}
+ A.busy=false;c.ts=Date.now();save();if(S.tab==='ai'&&A.cur===c.id){const keepImg=A.img;render();const m=document.getElementById('aiM');if(m)m.scrollTop=m.scrollHeight}}
+function send(txt){if(!NET.s){toast('Log in first');return}if(A.busy)return;txt=(txt||'').trim();if(!txt&&!A.img)return;
+ let c=cur();if(!c){c={id:Date.now().toString(36),title:(txt||'Photo').slice(0,40),ts:Date.now(),msgs:[]};A.chats.unshift(c);A.cur=c.id}
+ c.msgs=c.msgs.filter(m=>m.r!=='err');c.msgs.push({r:'user',t:txt||'What is in this photo?',p:!!A.img});save();
+ const t=document.getElementById('aiT');if(t){t.value='';t.style.height='auto'}
+ ask()}
+ACT.aiSend=()=>send((document.getElementById('aiT')||{}).value);
+ACT.aiSug=v=>send(SUG[+v][1]);
+ACT.aiRetry=()=>{const c=cur();if(!c)return;c.msgs=c.msgs.filter(m=>m.r!=='err');ask()};
+ACT.aiCopy=v=>{const c=cur(),m=c&&c.msgs[+v];if(!m)return;const done=()=>toast('Copied');try{navigator.clipboard.writeText(m.t).then(done,()=>toast('Could not copy'))}catch(e){toast('Could not copy')}};
+ACT.aiNew=()=>{if(A.busy)return;A.cur=null;A.img=null;save();if(S.tab==='ai')render();else ACT.tab('ai')};
+ACT.aiNoImg=()=>{A.img=null;const t=(document.getElementById('aiT')||{}).value;render();const e=document.getElementById('aiT');if(e&&t){e.value=t}};
+ACT.aiAttach=()=>{window.__noEdit=true;try{pickFile('image/*',f=>{const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1024/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);const url=cv.toDataURL('image/jpeg',.8);A.img={url,mime:'image/jpeg',b64:url.split(',')[1]};const t=(document.getElementById('aiT')||{}).value;render();const e=document.getElementById('aiT');if(e&&t)e.value=t};im.onerror=()=>toast('Could not open this photo');im.src=rd.result};rd.readAsDataURL(f)})}finally{setTimeout(()=>{window.__noEdit=false},0)}};
+ACT.aiHist=()=>{load();const e=window.mkPage38('AI chats','');e.id='aih47';const s=e.querySelector('.sheet');s.classList.add('aih47');
+ const d=()=>{s.innerHTML=A.chats.length?`<div class="ail">${A.chats.map(c=>`<div class="ail-r"><button class="ail-o" data-a="aiOpen" data-v="${c.id}"><span class="ai-av">${g('spark',16,2)}</span><span class="ail-t"><b>${esc(c.title)}</b><small>${new Date(c.ts||Date.now()).toLocaleDateString(undefined,{day:'numeric',month:'short'})} · ${c.msgs.length} messages</small></span></button><button class="ail-d" data-a="aiDelAsk" data-v="${c.id}" aria-label="Delete chat">${g('trash',19)}</button></div>`).join('')}</div>`:`<div class="ai-e"><span class="ai-big">${g('hist',32,1.7)}</span><h2>No AI chats yet</h2><p>Your questions will be saved here on this phone.</p></div>`};
+ e._d=d;d()};
+ACT.aiOpen=v=>{A.cur=v;save();document.querySelectorAll('.pg38,.pg38k').forEach(x=>x.remove());S.tab='ai';render();const m=document.getElementById('aiM');if(m)m.scrollTop=m.scrollHeight};
+ACT.aiDelAsk=v=>{document.querySelectorAll('.pop39').forEach(x=>x.remove());const e=document.createElement('div');e.className='scrim pop39 chmid';e.innerHTML=`<div class="popc sheet"><div class="chdlg"><b>Delete this chat?</b><p>The conversation will be removed from this phone. This cannot be undone.</p><div><button data-a="p47X">Cancel</button><button class="dg" data-a="aiDel" data-v="${v}">Delete</button></div></div></div>`;e.addEventListener('click',ev=>{if(ev.target===e)e.remove()});phone.append(e)};
+ACT.aiDel=v=>{document.querySelectorAll('.pop39').forEach(x=>x.remove());A.chats=A.chats.filter(c=>c.id!==v);if(A.cur===v)A.cur=null;save();const e=document.getElementById('aih47');if(e&&e._d)e._d();toast('Chat deleted')};
+const css=document.createElement('style');css.id='ai47css';css.textContent=`
+.body:has(.ai47){overflow:hidden;display:flex;flex-direction:column}
+.ai47{flex:1;min-height:0;display:flex;flex-direction:column}
+.ai-m{flex:1;min-height:0;overflow-y:auto;padding:8px 14px 10px;display:flex;flex-direction:column;gap:12px}
+.ai-e{margin:auto;text-align:center;padding:24px 22px;max-width:340px}.ai-e h2{margin:12px 0 6px;font-size:22px;color:var(--ink)}.ai-e p{margin:0 0 16px;font-size:14px;line-height:1.5;color:var(--muted)}
+.ai-big{display:inline-grid;place-items:center;width:68px;height:68px;border-radius:22px;background:var(--surface2,var(--accent-soft));color:var(--ink)}
+.ai-s{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.ai-s button{padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font:550 13px var(--font-body,inherit)}.ai-s button:active{background:var(--surface2,var(--accent-soft))}
+.ai-go{padding:12px 28px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font:650 15px var(--font-body,inherit)}
+.ai-u{display:flex;justify-content:flex-end}.ai-u>div{max-width:82%;padding:10px 14px;border-radius:20px 20px 6px 20px;background:var(--ink);color:var(--bg);font-size:15px;line-height:1.45;word-break:break-word}
+.ai-ph{display:inline-flex;align-items:center;gap:4px;font-size:12px;opacity:.75;margin-right:6px}
+.ai-a{display:flex;gap:10px;align-items:flex-start;max-width:96%}.ai-av{flex:none;width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;background:var(--surface2,var(--accent-soft));color:var(--ink)}
+.ai-b{min-width:0;font-size:15px;line-height:1.55;color:var(--ink);word-break:break-word;padding-top:3px}.ai-b pre{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--surface2,var(--accent-soft));overflow-x:auto;font:13px/1.45 ui-monospace,Menlo,monospace}.ai-b code{padding:1px 5px;border-radius:6px;background:var(--surface2,var(--accent-soft));font:13.5px ui-monospace,Menlo,monospace}
+.ai-a.err{flex-direction:column;gap:6px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--ink);font-size:14px;line-height:1.45;max-width:90%}
+.ai-ac button{display:inline-flex;align-items:center;gap:5px;padding:5px 2px;background:none;border:0;color:var(--muted);font:550 12.5px var(--font-body,inherit)}
+.ai-t{display:inline-flex;gap:4px;padding:8px 0}.ai-t i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:aib 1.1s infinite}.ai-t i:nth-child(2){animation-delay:.15s}.ai-t i:nth-child(3){animation-delay:.3s}@keyframes aib{0%,70%,100%{opacity:.3;transform:none}35%{opacity:1;transform:translateY(-3px)}}
+.ai-c{flex:none;padding:4px 12px 4px}.ai-r{display:flex;align-items:flex-end;gap:6px;padding:6px;border-radius:26px;background:var(--surface2,var(--accent-soft))}
+.ai-r textarea{flex:1;min-width:0;resize:none;border:0;outline:0;background:none;color:var(--ink);font-family:inherit;font-size:15.5px;line-height:1.4;padding:9px 4px;max-height:120px}
+.ai-i,.ai-send{flex:none;width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;background:none;color:var(--muted)}.ai-send{background:var(--ink);color:var(--bg)}.ai-send:disabled{opacity:.4}
+.ai-n{text-align:center;font-size:11px;color:var(--muted);padding:6px 8px 2px}
+.ai-pv{position:relative;display:inline-block;margin:0 0 6px 8px}.ai-pv img{height:64px;width:auto;border-radius:12px;display:block}.ai-pv button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.aih47{padding:6px 0 20px}.ail-r{display:flex;align-items:center;border-bottom:1px solid var(--line)}.ail-o{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:14px 16px;background:none;border:0;text-align:left;color:var(--ink)}.ail-t{min-width:0;display:flex;flex-direction:column;gap:2px}.ail-t b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ail-t small{color:var(--muted);font-size:12.5px}.ail-d{flex:none;width:48px;height:48px;background:none;border:0;color:var(--muted);display:grid;place-items:center}
+.nav.n5{align-self:center;width:auto;max-width:calc(100% - 20px);margin:0 auto 14px;padding:6px 10px;gap:4px;justify-content:center}.nav.n5 button{flex:0 1 58px;min-width:0}
+`;document.head.appendChild(css);
 })();
 
 </script>
