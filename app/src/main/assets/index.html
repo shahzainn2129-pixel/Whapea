@@ -812,7 +812,7 @@ function setNative(row,sw,nc){
   ${row('mtonePick','bell','Message tone',window.mtoneName?mtoneName():'Vynk pop','Sound for messages while the app is open')}
   ${row('fsPick','edit','Font size',SET.fs+' px')}
   ${sw('enter','send','Enter key sends')}
-  ${row('qualityPick','image','Photo quality',SET.quality[0].toUpperCase()+SET.quality.slice(1),'Smaller photos use less data')}
+  ${row('qualityPick','image','Photo quality',({'data saver':'Data saver',standard:'Standard',high:'HD'})[SET.quality]||'Standard','Smaller photos use less data')}
   ${row('bubPick','chat','Bubble colour',bubName())}
   ${row('clrAsk','trash','Clear all chats','','Deletes messages on this phone')}
   ${sec('db','Storage and data')}
@@ -874,7 +874,7 @@ function setHTML(){
   ${NATIVE?'':sw('wifi','down','Faster photos and files','Upgrade to Wi-Fi Direct for large transfers')}
   <div class="sec">Storage and data</div>
   ${NATIVE?'':row('storage','db','Manage storage','','Photos, voice notes, documents')}
-  ${row('qualityPick','image','Photo quality',SET.quality[0].toUpperCase()+SET.quality.slice(1),'Smaller photos use less data')}
+  ${row('qualityPick','image','Photo quality',({'data saver':'Data saver',standard:'Standard',high:'HD'})[SET.quality]||'Standard','Smaller photos use less data')}
   ${row('bubPick','chat','Bubble colour',bubName())}
   ${NATIVE?row('netAcct','users','Internet account',NET.s?'@'+esc(NET.s.user):'','Chat with anyone over the internet'):''}
   ${NATIVE?row('plus','verified','Vynk Plus',isPlus()?(ME.plan==='gold'?'Verified':'Active'):'',isPlus()?'Until '+new Date(ME.plan_until).toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'}):'Badge, longer status and more'):''}
@@ -1225,7 +1225,7 @@ const ACT={
  wpPick:()=>sel('Wallpaper','wp',[['dots','Dots'],['lines','Lines'],['plain','Plain']]),
  fsPick:()=>sel('Font size','fs',[[13,'Small'],[15,'Medium'],[17,'Large']]),
  hopsPick:()=>sel('Maximum hops','hops',[[2,'2'],[3,'3'],[5,'5']]),
- qualityPick:()=>sel('Photo quality','quality',[['data saver','Data saver'],['standard','Standard'],['high','High']]),
+ qualityPick:()=>sel('Photo quality','quality',[['data saver','Data saver'],['standard','Standard'],['high','HD (sharpest)']]),
  blocked:()=>{const L=chats.filter(c=>c.blocked);sheet('Blocked contacts',L.length?L.map(c=>A('cm_block',c.id,null,cName(c),'Tap to unblock')).join(''):'<div class="empty"><b>No blocked contacts</b></div>')},
  backup:()=>sheet('Chat backup',`<div class="note2" style="font-size:14px">The full app saves your chats as one encrypted file on your phone, and restores them from that file. This preview does not write files.</div>`+A('nop','', 'down','Export backup file')+A('nop','', 'db','Restore from file')),
  storage:()=>{const n=chats.reduce((a,c)=>a+c.msgs.filter(m=>m.type==='img').length,0);sheet('Manage storage',`<div class="act">${ic('image')}<span class="grow">Photos<small>${n} in this session</small></span></div><div class="act">${ic('mic')}<span class="grow">Voice notes<small>Stored in Opus format, about 3 KB per second</small></span></div><div class="act">${ic('file')}<span class="grow">Documents</span></div>`)},
@@ -1681,7 +1681,7 @@ async function prepVideo(f,onp,lim){const LIM=lim||(isPlus()?121:61);
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d'),out=cv.captureStream(24);
   let ac=null;try{ac=new(window.AudioContext||window.webkitAudioContext)();const s=ac.createMediaElementSource(v),d=ac.createMediaStreamDestination();s.connect(d);d.stream.getAudioTracks().forEach(t=>out.addTrack(t));await ac.resume()}catch(e){}
   const mime=['video/webm;codecs=vp8,opus','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime)throw new Error('nosup');
-  const rec=new MediaRecorder(out,{mimeType:mime,videoBitsPerSecond:Math.max(80000,Math.min(450000,Math.floor(3.1e6*8/D)-36000)),audioBitsPerSecond:32000}),ch=[];
+  const rec=new MediaRecorder(out,{mimeType:mime,videoBitsPerSecond:Math.max(80000,Math.min(450000,Math.floor(3.1e6*8/D)-36000)),audioBitsPerSecond:48000}),ch=[];
   rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};const done=new Promise(res=>rec.onstop=res);
   rec.start(500);let raf=0;const draw=()=>{cx.drawImage(v,0,0,w,h);if(onp)onp(Math.min(99,Math.round(v.currentTime/D*100)));raf=requestAnimationFrame(draw)};
   v.onended=()=>{cancelAnimationFrame(raf);setTimeout(()=>rec.stop(),250)};
@@ -2155,12 +2155,13 @@ if(NATIVE){
     if(rv&&RTC.rs&&rv.srcObject!==RTC.rs){rv.srcObject=RTC.rs;rv.play().catch(()=>{})}
     if(lv&&RTC.stream&&lv.srcObject!==RTC.stream){lv.srcObject=RTC.stream;lv.play().catch(()=>{})}}
   document.addEventListener('click',()=>{if(RTC.audio&&RTC.audio.paused)RTC.audio.play().catch(()=>{});const rv=$('#rv');if(rv&&rv.paused)rv.play().catch(()=>{})});
-  const opusTune=sdp=>sdp.replace(/a=fmtp:(\d+) ([^\r\n]*)/g,(m,pt,ps)=>/useinbandfec|minptime/.test(ps)&&/opus/i.test(sdp.split('a=rtpmap:'+pt+' ')[1]||'')?'a=fmtp:'+pt+' '+ps.replace(/;?(usedtx|maxaveragebitrate|useinbandfec|stereo)=\d+/g,'')+';useinbandfec=1;usedtx=1;maxaveragebitrate=24000;stereo=0':m);
+  const opusTune0=sdp=>sdp.replace(/a=fmtp:(\d+) ([^\r\n]*)/g,(m,pt,ps)=>/useinbandfec|minptime/.test(ps)&&/opus/i.test(sdp.split('a=rtpmap:'+pt+' ')[1]||'')?'a=fmtp:'+pt+' '+ps.replace(/;?(usedtx|maxaveragebitrate|useinbandfec|stereo)=\d+/g,'')+';useinbandfec=1;usedtx=1;maxaveragebitrate=40000;stereo=0':m);
+  const opusTune=sdp=>opusTune0(sdp).replace(/(m=video[^\r\n]*\r\nc=[^\r\n]*\r\n)(?!b=)/,'$1b=AS:1800\r\n');
   async function rtcOffer(k,restart){const pc=RTC.pc;if(!pc)return;const o=await pc.createOffer(restart?{iceRestart:true}:undefined);o.sdp=opusTune(o.sdp);await pc.setLocalDescription(o);csend(k,'offer',{sdp:o.sdp})}
   async function rtcStart(k,caller){
     Android.rtcMode(true);
     const vid=!!S.cvideo,c={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,googNoiseSuppression:true,googHighpassFilter:true,googTypingNoiseDetection:true}};
-    if(vid)c.video={facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}};
+    if(vid)c.video={facingMode:'user',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}};
     await Promise.race([turnLoad(),new Promise(r=>setTimeout(r,2500))]);
     RTC.stream=await navigator.mediaDevices.getUserMedia(c);
     Android.callSpeaker(!!S.spk);if(S.mute)RTC.stream.getAudioTracks().forEach(t=>t.enabled=false);
@@ -2245,7 +2246,7 @@ if(NATIVE){
     <div class="cbtns c3 ${vid?'':'c2'}">${vid?`<button data-a="gcCam" class="${GC.camOff?'on':''}" aria-label="Camera"><span class="cb">${ic('video',24)}</span><small>Camera</small></button>`:''}<button data-a="gcSpk" class="${S.spk?'on':''}" aria-label="Speaker"><span class="cb">${ic('vol',26)}</span><small>Speaker</small></button><button class="end" data-a="gcEnd" aria-label="Leave"><span class="cb">${ic('phone',28)}</span><small>Leave</small></button><button data-a="gcMute" class="${GC.mute?'on':''}" aria-label="Mute"><span class="cb">${ic('mic',26)}</span><small>${GC.mute?'Unmute':'Mute'}</small></button></div>`;
     const l=$('#gl');if(l&&GC.local){l.srcObject=GC.local;l.play().catch(()=>{})}
     v.querySelectorAll('video[data-k]').forEach(e=>{const p=GC.peers[e.dataset.k];if(p&&p.stream){e.srcObject=p.stream;e.play().catch(()=>{})}})}
-  async function gcMedia(){const c={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}};if(GC.video)c.video={facingMode:'user',width:{ideal:480},height:{ideal:360},frameRate:{ideal:20,max:24}};return navigator.mediaDevices.getUserMedia(c)}
+  async function gcMedia(){const c={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}};if(GC.video)c.video={facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}};return navigator.mediaDevices.getUserMedia(c)}
   async function gcEnter(gid,video,ring){
     if(!Android.micOk())return false;if(video&&!Android.camOk())return false;
     Object.assign(GC,{on:true,gid,video:!!video,peers:{},local:null,jt:Date.now(),had:false,mute:false,camOff:false});
@@ -2338,7 +2339,7 @@ if(NATIVE){
     cmute:(v,el)=>{S.mute=!S.mute;el.classList.toggle('on',S.mute);const sm=el.querySelector('small');if(sm)sm.textContent=S.mute?'Unmute':'Mute';try{if(RTC.stream)RTC.stream.getAudioTracks().forEach(t=>t.enabled=!S.mute);Android.callMute(S.mute)}catch(e){}},
     ccam:(v,el)=>{el.classList.toggle('on');const off=el.classList.contains('on');if(RTC.stream)RTC.stream.getVideoTracks().forEach(t=>t.enabled=!off)},
     cflip:async()=>{if(!RTC.stream||!RTC.pc)return;const old=RTC.stream.getVideoTracks()[0];if(!old)return;const want=RTC.cam==='user'?'environment':'user';
-      try{old.stop();const ns=await navigator.mediaDevices.getUserMedia({video:{facingMode:want,width:{ideal:640},height:{ideal:480}}});const nt=ns.getVideoTracks()[0],sd=RTC.pc.getSenders().find(x=>x.track&&x.track.kind==='video'||x.track===old);
+      try{old.stop();const ns=await navigator.mediaDevices.getUserMedia({video:{facingMode:want,width:{ideal:1280},height:{ideal:720}}});const nt=ns.getVideoTracks()[0],sd=RTC.pc.getSenders().find(x=>x.track&&x.track.kind==='video'||x.track===old);
         if(sd)await sd.replaceTrack(nt);RTC.stream.removeTrack(old);RTC.stream.addTrack(nt);RTC.cam=want;const lv=$('#lv');if(lv)lv.style.transform=want==='user'?'scaleX(-1)':'none'}catch(e){toast('Could not switch the camera')}},
     cspk:(v,el)=>{S.spk=!S.spk;el.classList.toggle('on',S.spk);try{Android.callSpeaker(S.spk)}catch(e){}},
   });
@@ -4423,8 +4424,8 @@ async function open(){
     let tr=[...stream.getTracks()];
     if(typeof Android.micOk!=='function'||Android.micOk()){try{const a=await navigator.mediaDevices.getUserMedia({audio:true});a.getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}}
     const mime=['video/webm;codecs=vp8,opus','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime){toast('This phone cannot record video here');return}
-    const sec=maxSec(),vb=Math.max(90000,Math.min(700000,Math.floor(3.1e6*8/sec)-40000));
-    chunks=[];rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:vb,audioBitsPerSecond:32000});
+    const sec=maxSec(),vb=Math.max(90000,Math.min(1800000,Math.floor(3.1e6*8/sec)-40000));
+    chunks=[];rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:vb,audioBitsPerSecond:48000});
     rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
     rec.onstop=async()=>{const dur=Math.max(1,Math.round((Date.now()-recT)/1000));const blob=new Blob(chunks,{type:'video/webm'});closeCam();
       if(dur<1||blob.size<1000)return;
@@ -4731,6 +4732,7 @@ ACT.vfFin=()=>{document.querySelectorAll('.pg38').forEach(e=>e.remove())};
 })();
 /* ===== 9.43 notification centre ===== */
 (function(){
+(()=>{try{if(!SET.hd952){SET.hd952=true;if(SET.quality==='standard')SET.quality='high'}}catch(e){}})();
 const NVER='9.52';
 const q=s=>document.querySelector(s);
 if(!q('#nt43')){const st=document.createElement('style');st.id='nt43';st.textContent=`
@@ -5655,5 +5657,8 @@ ACT.sumGo=async()=>{const c=chatOf(S.chat);if(!c)return;const ms=c.msgs.filter(m
  catch(x){const box=e.querySelector('.chdlg');if(box)box.innerHTML=`<b>Chat summary</b><p>Could not write the summary. Check your internet and try again.</p><div><button data-a="p47X">Close</button></div>`}};
 ACT.sumCopy=()=>{try{navigator.clipboard.writeText(window.__sum||'');toast('Copied')}catch(e){toast('Could not copy')}};
 })();
+
+/* ---------- 9.53: sharper screen rendering ---------- */
+(()=>{const c=document.createElement('style');c.textContent=`html,body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;-webkit-text-size-adjust:100%}svg{shape-rendering:geometricPrecision}img,canvas,video{image-rendering:-webkit-optimize-contrast;image-rendering:auto}img{-webkit-user-drag:none}`;document.head.appendChild(c)})();
 </script>
 </body></html>
