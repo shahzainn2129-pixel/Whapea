@@ -5707,5 +5707,20 @@ const _ca=ACT.cancelAux;document.addEventListener('click',e=>{if(mnEl&&!e.target
 .srw .li .ago{display:none}`;document.head.appendChild(c);
 const _rh=rowHTML;window.rowHTML=rowHTML=function(c){let h=_rh.apply(this,arguments);try{const m=last(c);if(m&&m.t)h=h.replace('<span class="rt">','<span class="rt"><span class="tm9">'+esc(dayLabel(m.t).replace(/^0/,'').replace(/ (AM|PM)$/,x=>x.toLowerCase()))+'</span>')}catch(e){}return h};
 })();
+
+/* ---------- 9.54: calls and updates lists sized like chats, longer nav bar, lighter rendering ---------- */
+(()=>{const c=document.createElement('style');c.textContent=`
+.li.vkr{padding:14px 16px 14px 14px!important;gap:14px!important;min-height:84px;contain-intrinsic-size:auto 84px}
+.li.vkr .av{width:54px!important;height:54px!important;font-size:21px!important;flex:none}
+.li.vkr .vkring .av{width:54px!important;height:54px!important}
+.li.vkr .nm{font-size:18.5px!important;font-weight:600!important;line-height:1.2}
+.li.vkr .sub{font-size:15.5px!important;margin-top:3px!important;line-height:1.25}
+.vkmw .vkmn b{font-size:18.5px!important}.vkmw .vkmn small{font-size:15.5px!important}
+.nav.n5{width:calc(100% - 24px)!important;max-width:none!important;margin:0 12px 14px!important;padding:6px 8px!important;justify-content:space-between!important}
+.nav.n5 button{flex:1 1 0!important;min-width:0}
+.nav:not(.n5){margin:0 12px 14px!important}
+*,*::before,*::after{-webkit-tap-highlight-color:transparent;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+button,a,[data-a]{touch-action:manipulation}
+.msgs,.body,#body{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}`;document.head.appendChild(c)})();
 </script>
 </body></html>
