@@ -1097,7 +1097,7 @@ const ACT={
  msg:v=>{const [c,m]=msgById(v);if(!m)return;const own=m.from==='me',editable=own&&m.type==='text'&&!m.deleted&&Date.now()-m.t<15*MIN;
    if(m.deleted){sheet('',A('delMe',v,'trash','Delete for me','','bad'));return}
    sheet('',`<div class="rxrow">${RXOK.map(e=>`<button data-a="react" data-v="${v}|${e}">${e}</button>`).join('')}</div>`+
-   A('replyTo',v,'reply','Reply')+(m.type==='text'?A('copy',v,'copy','Copy'):'')+A('fwdPick',v,'fwd','Forward')+A('star',v,'star',m.star?'Unstar':'Star')+A('pinMsg',v,'star',c.pin===m.id?'Unpin':'Pin to top')+
+   A('replyTo',v,'reply','Reply')+(window.thN&&window.thN(c,m)?A('thread',v,'reply','View thread',window.thN(c,m)+' in this thread'):'')+(m.type==='text'?A('copy',v,'copy','Copy'):'')+A('fwdPick',v,'fwd','Forward')+A('star',v,'star',m.star?'Unstar':'Star')+A('pinMsg',v,'star',c.pin===m.id?'Unpin':'Pin to top')+
    (editable?A('editMsg',v,'edit','Edit','Available for 15 minutes'):'')+(own?A('info',v,'info','Message info'):'')+A('delMe',v,'trash','Delete for me')+(own?A('delAll',v,'trash','Delete for everyone','','bad'):''))},
  cmFolder:v=>{closeSheet();sheet('Folder',A('setFolder',v+'|','x','None')+A('setFolder',v+'|family','users','Family')+A('setFolder',v+'|work','users','Work'))},
  setFolder:v=>{const[id,f]=v.split('|'),c=chatOf(id);if(!c)return;c.folder=f||null;closeSheet();render();persistSoon();toast(f?'Moved to '+f:'Removed from folder')},
@@ -2733,7 +2733,7 @@ window.sbUp=async(path,o,mid)=>{
   return r};
 
 /* ---- HD photo ---- */
-function shrinkImg(im){const max=SET.quality==='high'?1920:SET.quality==='standard'?1024:520;let k=Math.min(1,max/Math.max(im.width,im.height)),q=SET.quality==='high'?.9:.75,src='';
+function shrinkImg(im,lv){const Q=lv||SET.quality,max=Q==='high'?1920:Q==='standard'?1024:520;let k=Math.min(1,max/Math.max(im.width,im.height)),q=Q==='high'?.9:.75,src='';
   for(let i=0;i<9;i++){const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);src=cv.toDataURL('image/jpeg',q);if(src.length<850000)break;if(q>.6)q-=.1;else k*=.85}
   return src}
 window.shrinkImg=shrinkImg;
@@ -4378,16 +4378,18 @@ function closeCam(){stop();q('.cam9')?.remove()}
 function closePv(){const v=q('.pv9 video');if(v){try{v.pause()}catch(e){}}const u=q('.pv9')?._u;if(u)try{URL.revokeObjectURL(u)}catch(e){}q('.pv9')?.remove()}
 function nameOf(cid){const c=chatOf(cid);return c?cName(c):''}
 /* photo compression, same limits as before */
-function shrink(src,cb){const im=new Image();im.onload=()=>{const k=Math.min(1,(SET.quality==='high'?900:SET.quality==='standard'?640:420)/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);cb(cv.toDataURL('image/jpeg',.6))};im.onerror=()=>toast('Could not open this photo');im.src=src}
+function shrink(src,cb){const im=new Image();im.onload=()=>{window.__pvOrig=src;try{cb(window.shrinkImg(im));return}catch(e){}const k=Math.min(1,(SET.quality==='high'?900:SET.quality==='standard'?640:420)/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);cb(cv.toDataURL('image/jpeg',.6))};im.onerror=()=>toast('Could not open this photo');im.src=src}
 /* ---------- preview ---------- */
 function preview(o){/* o:{cid,kind:'img'|'video',src(dataURL or objectURL),data?,file?,dur?} */
-  closePv();const el=document.createElement('div');el.className='pv9';const pre=!!(S.onceNext&&Date.now()-S.onceNext<900000);S.onceNext=0;el._once=pre;
+  closePv();if(o.kind==='img'&&!o.orig)o.orig=window.__pvOrig;const el=document.createElement('div');el.className='pv9';const pre=!!(S.onceNext&&Date.now()-S.onceNext<900000);S.onceNext=0;el._once=pre;
   const media=o.kind==='img'?`<img src="${o.src}" alt="Photo">`:`<video src="${o.src}" controls loop playsinline autoplay></video>`;
   el.innerHTML=`<div class="pvt"><button class="cb" aria-label="Close" data-x>${ic('x',22)}</button></div><div class="pvm">${media}</div><div class="pvb"><div class="to">To: ${esc(nameOf(o.cid))}</div><div class="pvr"><textarea id="pvcap" rows="1" placeholder="Add a caption…" maxlength="1000"></textarea><button class="pvo" data-o aria-label="View once" title="View once">1</button><button class="pvs" aria-label="Send" data-s>${ic('send',22)}</button></div></div>`;
   if(o.kind==='video'&&o.objUrl)el._u=o.objUrl;
   (phone||document.body).append(el);
   const ta=q('#pvcap',el);ta.addEventListener('input',()=>{ta.style.height='auto';ta.style.height=Math.min(110,ta.scrollHeight)+'px'});
   q('[data-x]',el).onclick=closePv;
+  if(o.kind==='img'&&o.orig){const hb=document.createElement('button');hb.className='pvo pvhd';hb.textContent='HD';hb.setAttribute('aria-label','Send in HD');let hd=SET.quality==='high';hb.classList.toggle('on',hd);const pr=q('.pvo',el);if(pr)pr.parentNode.insertBefore(hb,pr);
+   hb.onclick=()=>{hd=!hd;hb.classList.toggle('on',hd);const im=new Image();im.onload=()=>{o.data=window.shrinkImg(im,hd?'high':'standard');toast((hd?'HD · ':'Standard · ')+size(o.data.length*.75))};im.src=o.orig}}
   {const ob=q('[data-o]',el);ob.classList.toggle('on',pre);ob.onclick=()=>{el._once=!el._once;ob.classList.toggle('on',el._once);toast(el._once?'View once: on':'View once: off')}}
   q('[data-s]',el).onclick=async function(){const b=this;if(b.disabled)return;b.disabled=true;const cap=ta.value.trim();const c=chatOf(o.cid);if(!c){closePv();return}
     try{
@@ -5660,5 +5662,34 @@ ACT.sumCopy=()=>{try{navigator.clipboard.writeText(window.__sum||'');toast('Copi
 
 /* ---------- 9.53: sharper screen rendering ---------- */
 (()=>{const c=document.createElement('style');c.textContent=`html,body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;-webkit-text-size-adjust:100%}svg{shape-rendering:geometricPrecision}img,canvas,video{image-rendering:-webkit-optimize-contrast;image-rendering:auto}img{-webkit-user-drag:none}`;document.head.appendChild(c)})();
+
+/* ---------- 9.53: thread view, @mention list ---------- */
+(()=>{
+const cs=document.createElement('style');cs.textContent=`.pv9 .pvhd{font-size:13px;letter-spacing:.2px}.pv9 .pvhd.on{background:#fff;color:#000;border-color:#fff}
+.th47{display:flex;flex-direction:column;gap:10px;padding:14px}.th47 .root{border-left:3px solid var(--accent);background:var(--surface2);border-radius:12px;padding:10px 12px}.th47 .who{font:650 13px var(--font-body,inherit);color:var(--accent)}.th47 .tx{font-size:15px;line-height:1.4;color:var(--ink);margin-top:2px;word-break:break-word}.th47 .tm{font-size:11px;color:var(--muted);margin-top:3px}
+.th47 h4{margin:6px 0 0;font:650 12px var(--font-body,inherit);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}.th47 .rp{background:var(--surface2);border-radius:14px;padding:9px 12px}.th47 .rp.me{background:color-mix(in srgb,var(--accent) 18%,var(--surface2))}
+.mn47{display:flex;flex-direction:column;max-height:200px;overflow:auto;background:var(--surface);border-top:1px solid var(--line)}.mn47 button{display:flex;align-items:center;gap:10px;padding:10px 16px;background:none;border:0;color:var(--ink);font:550 15px var(--font-body,inherit);text-align:left}.mn47 button small{color:var(--muted);font-weight:400}`;document.head.appendChild(cs);
+const key=t=>String(t||'').replace(/\s+/g,' ').slice(0,60);
+const same=(x,y)=>key(x)===key(y);
+const replies=(c,m)=>c.msgs.filter(x=>!x.deleted&&x.reply&&same(x.reply.text,prev(m)));
+window.thN=(c,m)=>{try{if(m.reply){const r=c.msgs.find(x=>same(prev(x),m.reply.text)&&!x.reply);const n=r?replies(c,r).length:0;return n>1?n+' replies':(r?'1 reply':'')}const n=replies(c,m).length;return n?(n+(n>1?' replies':' reply')):''}catch(e){return''}};
+const tmf=m=>new Date(m.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+ACT.thread=v=>{const [c,m0]=msgById(v);if(!m0)return;closeSheet();
+ let root=m0;if(m0.reply){const r=c.msgs.find(x=>same(prev(x),m0.reply.text)&&!x.reply);if(r)root=r}
+ const rs=replies(c,root);const e=window.mkPage38('Thread','');const sh=e.querySelector('.sheet')||e;
+ sh.insertAdjacentHTML('beforeend',`<div class="th47"><div class="root"><div class="who">${esc(who(c,root))}</div><div class="tx">${esc(prev(root))}</div><div class="tm">${tmf(root)}</div></div><h4>${rs.length} ${rs.length===1?'reply':'replies'}</h4>${rs.map(x=>`<div class="rp ${x.from==='me'?'me':''}"><div class="who">${esc(who(c,x))}</div><div class="tx">${esc(prev(x))}</div><div class="tm">${tmf(x)}</div></div>`).join('')}</div>`)};
+// replies keep what they answer
+const _rt=ACT.replyTo;ACT.replyTo=function(v){return _rt.apply(this,arguments)};
+// @mention list
+let mnEl=null;const mnClose=()=>{if(mnEl){mnEl.remove();mnEl=null}};
+document.addEventListener('input',e=>{const t=e.target;if(!t||t.id!=='msgIn')return;const c=chatOf(S.chat);if(!c||c.type!=='group'){mnClose();return}
+ const pos=t.selectionStart||t.value.length,m=/(^|\s)@([^\s@]*)$/.exec(t.value.slice(0,pos));if(!m){mnClose();return}
+ const q=m[2].toLowerCase(),mem=(c.members||[]).filter(k=>P[k]&&((P[k].name||'').toLowerCase().includes(q)||String(k).toLowerCase().includes(q))).slice(0,8);
+ if(!mem.length){mnClose();return}
+ if(!mnEl){mnEl=document.createElement('div');mnEl.className='mn47';const cp=$('#comp');if(cp&&cp.parentNode)cp.parentNode.insertBefore(mnEl,cp)}
+ mnEl.innerHTML=mem.map(k=>`<button data-a="mnPick" data-v="${esc(k)}"><b>${esc((P[k].name||k).split(' ')[0])}</b><small>${esc(P[k].name||'')}</small></button>`).join('')},true);
+ACT.mnPick=v=>{const t=$('#msgIn');if(!t||!P[v]){mnClose();return}const nm=((P[v].name||v).split(' ')[0]).replace(/[^\w]/g,'')||v,pos=t.selectionStart||t.value.length,pre=t.value.slice(0,pos).replace(/@[^\s@]*$/,'@'+nm+' '),post=t.value.slice(pos);t.value=pre+post;try{t.setSelectionRange(pre.length,pre.length)}catch(e){}mnClose();t.focus();try{syncSend()}catch(e){}};
+const _ca=ACT.cancelAux;document.addEventListener('click',e=>{if(mnEl&&!e.target.closest('.mn47')&&e.target.id!=='msgIn')mnClose()},true);
+})();
 </script>
 </body></html>
