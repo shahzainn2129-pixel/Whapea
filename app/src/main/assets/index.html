@@ -1482,7 +1482,7 @@ const LK={mode:'',buf:'',tmp:'',err:'',tries:0,until:0,next:'',hiddenAt:0,bioBus
 const bioAvail=()=>{try{return !!(NATIVE&&Android.bioOk&&Android.bioOk())}catch(e){return false}};
 function lkAskQ(){LK.qk='';sheet('Recovery question',`<div class="note2">If you forget your code, you can get back in by answering this. Anyone who knows the answer can reset your code, so pick something private.</div><div class="lkqs"><button class="lkqb" data-a="lkQSet" data-v="mother">Mother's name</button><button class="lkqb" data-a="lkQSet" data-v="father">Father's name</button></div><input id="lkqa" class="lkin" type="text" autocomplete="off" placeholder="Answer" style="margin:6px 0 10px"><button class="btn" style="width:100%;margin:0" data-a="lkQSave">Save</button><button class="lklink" data-a="closeSheet" style="width:100%">Skip</button>`)}
 function lkRecovered(){LK.tries=0;LK.err='';LK.mode='set1';lockDraw();toast('Verified. Choose a new code')}
-function lockClose(){$('#lock')?.remove();LK.mode='';LK.buf='';LK.err='';
+function lockClose(){try{window.__calm&&window.__calm()}catch(e){}$('#lock')?.remove();LK.mode='';LK.buf='';LK.err='';
   /* Some phones leave the screen black after the lock layer is removed: rebuild and repaint the page */
   const fix=()=>{try{if(S.chat)return;render()}catch(e){}try{const m=$('#main');if(m){m.style.transform='translateZ(0)';requestAnimationFrame(()=>{m.style.transform=''})}}catch(e){}};
   fix();setTimeout(fix,250);setTimeout(()=>{try{const m=$('#main');if(m&&!m.innerText.trim())render()}catch(e){}},1200)}
@@ -5365,11 +5365,16 @@ const titleOf=t=>{const l=String(t||'').split('\n').map(x=>x.replace(/^[#*\s-]+/
 const fileCard=(m,i)=>{const T={pdf:['PDF','PDF document'],doc:['DOC','Word document'],txt:['TXT','Text file']}[m.file]||['PDF','PDF document'];return `<div class="ai-fc"><span class="sv-t">${T[0]}</span><span class="sv-x"><b>${esc(titleOf(m.t))}</b><small>${T[1]} · Ready</small></span><button data-a="aiFileGo" data-v="${i}" aria-label="Download">${g('dl',20)}</button></div>`};
 function msgsHTML(){const c=cur();
  if(!c||!c.msgs.length)return `<div class="ai-e"><span class="ai-big">${g('spark',34,1.7)}</span><h2>Vynk AI</h2><p>Ask anything. Write, translate, learn or plan. Works in English, Urdu and Roman Urdu.</p><div class="ai-s">${SUG.map((s,i)=>`<button data-a="aiSug" data-v="${i}">${s[0]}</button>`).join('')}</div></div>`;
- return c.msgs.map((m,i)=>m.r==='user'?`<div class="ai-u"><div>${m.p?`<span class="ai-ph">${g('clip',14)} Photo</span>`:''}${fmt(m.t)}</div></div>`:m.r==='err'?`<div class="ai-a err"><div>${esc(m.t)}</div><div class="ai-ac"><button data-a="aiRetry">${g('retry',15)} Try again</button></div></div>`:`<div class="ai-a"><span class="ai-av">${g('spark',16,2)}</span><div class="ai-b">${fmt(m.t)}${m.file?fileCard(m,i):''}<div class="ai-ac"><button data-a="aiCopy" data-v="${i}" aria-label="Copy">${g('copy',17)}</button><button data-a="aiSpeak" data-v="${i}" class="${A.say===i?'on':''}" aria-label="${A.say===i?'Stop':'Read aloud'}">${g(A.say===i?'stop':'vol',17)}</button><button data-a="aiLike" data-v="${i}|up" class="${m.fb==='up'?'on':''}" aria-label="Good answer">${g('up',17)}</button><button data-a="aiLike" data-v="${i}|dn" class="${m.fb==='dn'?'on':''}" aria-label="Bad answer" style="--f:-1">${g('up',17)}</button>${i===c.msgs.length-1&&!A.busy?`<button data-a="aiRegen" aria-label="Try again">${g('retry',17)}</button>`:''}<button data-a="aiSave" data-v="${i}" aria-label="Save as file">${g('file',17)}</button></div></div></div>`).join('')+(A.busy?`<div class="ai-a"><span class="ai-av">${g('spark',16,2)}</span><div class="ai-b"><span class="ai-t"><i></i><i></i><i></i></span></div></div>`:'')}
+ const tm=m=>m.at?new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+ return c.msgs.map((m,i)=>{const pv=c.msgs[i-1],u=m.r==='user',grp=pv&&((pv.r==='user')===u)?' grp':'';
+ if(u)return `<div class="mrow out${grp}"><div class="b tx"><span class="tt">${m.p?`<span class="ai-ph">${g('clip',14)} Photo</span>`:''}${fmt(m.t)}</span>${m.at?`<span class="meta">${tm(m)}</span>`:''}</div></div>`;
+ if(m.r==='err')return `<div class="mrow in ai-a err${grp}"><div class="b tx"><div>${esc(m.t)}</div><div class="ai-ac"><button data-a="aiRetry">${g('retry',15)} Try again</button></div></div></div>`;
+ return `<div class="mrow in ai-a${grp}"><div class="b tx ai-b">${fmt(m.t)}${m.file?fileCard(m,i):''}<div class="ai-ac"><button data-a="aiCopy" data-v="${i}" aria-label="Copy">${g('copy',17)}</button><button data-a="aiSpeak" data-v="${i}" class="${A.say===i?'on':''}" aria-label="${A.say===i?'Stop':'Read aloud'}">${g(A.say===i?'stop':'vol',17)}</button><button data-a="aiLike" data-v="${i}|up" class="${m.fb==='up'?'on':''}" aria-label="Good answer">${g('up',17)}</button><button data-a="aiLike" data-v="${i}|dn" class="${m.fb==='dn'?'on':''}" aria-label="Bad answer" style="--f:-1">${g('up',17)}</button>${i===c.msgs.length-1&&!A.busy?`<button data-a="aiRegen" aria-label="Try again">${g('retry',17)}</button>`:''}<button data-a="aiDl" data-v="${i}" aria-label="Download">${g('dl',17)}</button>${m.at?`<span class="meta">${tm(m)}</span>`:''}</div></div></div>`}).join('')+(A.busy?`<div class="mrow in ai-a"><div class="b tx ai-b"><span class="ai-t"><i></i><i></i><i></i></span></div></div>`:'')}
+const wpAi=()=>{const m=document.getElementById('aiM');if(m&&typeof applyWp==='function'){try{applyWp(m,null)}catch(e){}m.classList.add('ai-m')}};
 function aiHTML(){load();
  if(!NET.s)return `<div class="ai47"><div class="ai-e"><span class="ai-big">${g('lock',32,1.7)}</span><h2>Log in to use Vynk AI</h2><p>Vynk AI works with your internet account.</p><button class="ai-go" data-a="netAcct">Log in</button></div></div>`;
- return `<div class="ai47"><div class="ai-m" id="aiM">${msgsHTML()}</div><div class="ai-c">${A.img?`<div class="ai-pv"><img src="${A.img.url}" alt=""><button data-a="aiNoImg" aria-label="Remove photo">${g('x',14,2.4)}</button></div>`:''}<div class="ai-r"><button class="ai-i" data-a="aiAttach" aria-label="Attach photo">${g('clip',21)}</button><textarea id="aiT" rows="1" placeholder="Ask Vynk AI" maxlength="3000"></textarea><button class="ai-send" id="aiS" data-a="aiSend" aria-label="Send">${g('send',20,2.4)}</button></div><div class="ai-n">${A.left!=null?A.left+' free questions left today. ':''}AI can make mistakes. Check important information.</div></div></div>`}
-window.aiTop=()=>`<div class="top vkt ai-top"><div class="vkh"><span class="ai-lg">${g('spark',20,2)}</span>Vynk AI</div><span class="hr"><button class="ib" data-a="aiHist" aria-label="AI chats">${g('hist',25)}</button><button class="ib" data-a="aiNew" aria-label="New AI chat">${g('plus',26)}</button></span></div>`;
+ Promise.resolve().then(wpAi);return `<div class="ai47"><div class="ai-m msgs" id="aiM">${msgsHTML()}</div><div class="ai-c">${A.img?`<div class="ai-pv"><img src="${A.img.url}" alt=""><button data-a="aiNoImg" aria-label="Remove photo">${g('x',14,2.4)}</button></div>`:''}<div class="comp ai-comp"><div class="inp"><span class="ai-sp">${g('spark',20,2)}</span><textarea id="aiT" rows="1" placeholder="Message" aria-label="Message" maxlength="3000"></textarea><button class="ib" data-a="aiAttach" aria-label="Attach photo" style="width:40px;height:44px">${g('clip',22)}</button></div><button class="ib pri" id="aiS" data-a="aiSend" aria-label="Send">${g('send',20,2.4)}</button></div><div class="ai-n">${A.left!=null?A.left+' free questions left today. ':''}AI can make mistakes. Check important information.</div></div></div>`}
+window.aiTop=()=>`<div class="top vkt ai-top"><div class="vkh ai-hd"><span class="ai-dp">${g('spark',22,1.9)}</span><span class="ai-nm"><b>Vynk AI<span class="vb plus ai-vb" role="img" aria-label="Verified">${vbSvg(17)}</span></b><small>AI assistant</small></span></div><span class="hr"><button class="ib" data-a="aiHist" aria-label="AI chats">${g('hist',25)}</button><button class="ib" data-a="aiNew" aria-label="New AI chat">${g('plus',26)}</button></span></div>`;
 window.aiBody=aiHTML;
 const draw=(keep)=>{const m=document.getElementById('aiM');if(!m)return;m.innerHTML=msgsHTML();m.scrollTop=m.scrollHeight};
 const busyUi=()=>{const b=document.getElementById('aiS');if(b)b.disabled=A.busy};
@@ -5379,7 +5384,7 @@ async function ask(){const c=cur();if(!c||A.busy)return;const hist=c.msgs.filter
  const im=A.img;A.img=null;A.busy=true;draw();busyUi();
  try{const body={messages:hist};if(im)body.image={mime:im.mime,data:im.b64};
   const r=await sb('/functions/v1/ai-chat',{m:'POST',b:body});let j=null;try{j=await r.json()}catch(e){}
-  if(r.ok&&j&&j.text){const lu=[...c.msgs].reverse().find(z=>z.r==='user');c.msgs.push({r:'model',t:j.text,file:(lu&&lu.want)||undefined});if(typeof j.left==='number')A.left=j.left}else c.msgs.push({r:'err',t:errText(r.status,j)})}
+  if(r.ok&&j&&j.text){const lu=[...c.msgs].reverse().find(z=>z.r==='user');c.msgs.push({r:'model',at:Date.now(),t:j.text,file:(lu&&lu.want)||undefined});if(typeof j.left==='number')A.left=j.left}else c.msgs.push({r:'err',t:errText(r.status,j)})}
  catch(e){c.msgs.push({r:'err',t:errText(0,null)})}
  A.busy=false;c.ts=Date.now();save();if(S.tab==='ai'&&A.cur===c.id){render();const m=document.getElementById('aiM');if(m)m.scrollTop=m.scrollHeight;if(c.msgs[c.msgs.length-1].r==='model')typeIn()}}
 function typeIn(){const m=document.getElementById('aiM');if(!m)return;const bs=m.querySelectorAll('.ai-a:not(.err) .ai-b'),b=bs[bs.length-1];if(!b)return;
@@ -5395,13 +5400,14 @@ function typeIn(){const m=document.getElementById('aiM');if(!m)return;const bs=m
 {const _t=ACT.tab;ACT.tab=function(v){if(v==='ai'&&S.tab!=='ai'){A.cur=null;A.img=null;A.say=null;try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}return _t.apply(this,arguments)}}
 function send(txt){if(!NET.s){toast('Log in first');return}if(A.busy)return;txt=(txt||'').trim();if(!txt&&!A.img)return;
  let c=cur();if(!c){c={id:Date.now().toString(36),title:(txt||'Photo').slice(0,40),ts:Date.now(),msgs:[]};A.chats.unshift(c);A.cur=c.id}
- c.msgs=c.msgs.filter(m=>m.r!=='err');c.msgs.push({r:'user',t:txt||'What is in this photo?',p:!!A.img,want:wantFile(txt)});save();
+ c.msgs=c.msgs.filter(m=>m.r!=='err');c.msgs.push({r:'user',at:Date.now(),t:txt||'What is in this photo?',p:!!A.img,want:wantFile(txt)});save();
  const t=document.getElementById('aiT');if(t){t.value='';t.style.height='auto'}
  ask()}
 ACT.aiSend=()=>send((document.getElementById('aiT')||{}).value);
 ACT.aiSug=v=>send(SUG[+v][1]);
 ACT.aiRetry=()=>{const c=cur();if(!c)return;c.msgs=c.msgs.filter(m=>m.r!=='err');ask()};
 ACT.aiCopy=v=>{const c=cur(),m=c&&c.msgs[+v];if(!m)return;const done=()=>toast('Copied');try{navigator.clipboard.writeText(m.t).then(done,()=>toast('Could not copy'))}catch(e){toast('Could not copy')}};
+ACT.aiDl=v=>{const c=cur(),m=c&&c.msgs[+v];if(m)exportFile(m.file||'pdf',m.t)};
 ACT.aiSave=v=>{const c=cur(),m=c&&c.msgs[+v];if(!m)return;A.sv=m.t;document.querySelectorAll('.pop39').forEach(x=>x.remove());const e=document.createElement('div');e.className='scrim pop39 chmid';
  const opt=(k,tag,t,sub)=>`<button class="sv-o" data-a="aiFile" data-v="${k}"><span class="sv-t">${tag}</span><span class="sv-x"><b>${t}</b><small>${sub}</small></span><span class="sv-d">${g('dl',20)}</span></button>`;
  e.innerHTML=`<div class="popc sheet sv47"><div class="sv-h"><span class="sv-i">${g('file',24)}</span><div><b>Save this answer</b><small>Saved to Downloads, in the Vynk folder</small></div></div>${opt('pdf','PDF','PDF document','Best for sharing and printing')}${opt('doc','DOC','Word document','Opens in Word, Google Docs and WPS')}${opt('txt','TXT','Plain text','Opens in any app')}<button class="sv-c" data-a="p47X">Cancel</button></div>`;
@@ -5524,8 +5530,20 @@ const css=document.createElement('style');css.id='ai47css';css.textContent=`
 @keyframes aipop{from{transform:scaleY(var(--f,1)) scale(.6)}}
 .ai-ac button[aria-label="Stop"]{animation:aipulse 1.2s ease-in-out infinite}@keyframes aipulse{50%{opacity:.55}}
 .ai-top .vkh{display:flex;align-items:center;gap:10px}.ai-lg{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--ink);color:var(--bg)}
-.body:has(.ai47){background:radial-gradient(130% 55% at 50% 0%,color-mix(in srgb,var(--ink) 10%,transparent),transparent 72%)}
-.ai-r{border:1px solid color-mix(in srgb,var(--ink) 16%,transparent)}
+.ai-m.msgs{gap:3px;padding:12px 12px 8px}
+.ai-m .mrow.ai-a{max-width:92%}.ai-m .mrow .b{max-width:100%;font-size:16px;line-height:1.4;white-space:normal;width:auto;text-align:left}
+.ai-m .mrow.out .b{white-space:pre-wrap}
+.ai-m .b.ai-b{padding:8px 11px 4px}.ai-m .ai-ac{margin:4px 0 0 -8px}.ai-m .ai-ac .meta{margin-left:auto;margin-right:2px;font-size:10px;opacity:.6;white-space:nowrap}
+.ai-m .mrow.ai-a.err{background:none;padding:0;border-radius:0;gap:0}
+.ai-m .ai-a.err .b{background:color-mix(in srgb,var(--bad) 14%,var(--bg))}
+.ai-m .mrow.out .b .ai-ph{color:inherit}
+.ai-m .ai-fc{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.ai-c{padding:0;background:var(--surface)}.ai-c .comp{border-top:0;padding-bottom:2px}.ai-c .ai-pv{margin:8px 0 0 12px}
+.ai-sp{flex:none;width:40px;height:44px;display:grid;place-items:center;color:var(--muted)}
+.ai-c .ai-n{padding:0 8px calc(6px + env(safe-area-inset-bottom,0px));background:var(--surface)}
+.ai-hd{gap:11px!important}.ai-dp{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#1d8cf8 0%,#6a4cff 58%,#b44cff 100%);box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px color-mix(in srgb,#6a4cff 45%,transparent)}
+.ai-nm{display:flex;flex-direction:column;min-width:0;line-height:1.15}.ai-nm b{display:inline-flex;align-items:center;font:700 18px var(--font-display,inherit);letter-spacing:-.01em;color:var(--ink)}
+.ai-nm small{font-size:12px;color:var(--muted);margin-top:2px;font-weight:500}.ai-vb{margin:0 0 0 5px!important;vertical-align:baseline;color:#1d8cf8}.ai-vb svg{display:block}
 `;document.head.appendChild(css);
 })();
 
@@ -5535,7 +5553,8 @@ const OV='.lockv,.pin47,.authpg,.ob2,.scrim,.splash,.pg38,.pg38k,.sheet';
 const D={row:null,t:0,dn:null,dt:0};let quiet=Date.now();const calm=()=>{quiet=Date.now()};
 window.__calm=calm;document.addEventListener('visibilitychange',()=>{if(!document.hidden)calm()});window.addEventListener('focus',calm);window.addEventListener('pageshow',calm);
 const note=e=>{const r=e.target&&e.target.closest&&e.target.closest('[data-a="open"],[data-a="openCid"]');D.row=r||null;D.t=Date.now();D.dn=e.target;D.dt=Date.now()};
-['touchstart','pointerdown','mousedown'].forEach(n=>document.addEventListener(n,note,true));
+['touchstart','pointerdown'].forEach(n=>document.addEventListener(n,note,true));
+document.addEventListener('pointerdown',e=>{try{if(e.target&&e.target.closest&&e.target.closest(OV))calm()}catch(x){}},true);
 document.addEventListener('click',e=>{if(!e.isTrusted||e.detail===0)return;const block=()=>{e.stopImmediatePropagation();e.preventDefault()};
  /* the finger went down on a screen that has since been removed (lock screen, PIN pad, sheet): this click belongs to nothing */
  if(D.dn&&!D.dn.isConnected&&Date.now()-D.dt<2500&&D.dn.closest&&D.dn.closest(OV)){D.dn=null;block();return}
