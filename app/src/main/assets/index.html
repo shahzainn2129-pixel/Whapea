@@ -5691,5 +5691,21 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||t.id!=='msgIn')ret
 ACT.mnPick=v=>{const t=$('#msgIn');if(!t||!P[v]){mnClose();return}const nm=((P[v].name||v).split(' ')[0]).replace(/[^\w]/g,'')||v,pos=t.selectionStart||t.value.length,pre=t.value.slice(0,pos).replace(/@[^\s@]*$/,'@'+nm+' '),post=t.value.slice(pos);t.value=pre+post;try{t.setSelectionRange(pre.length,pre.length)}catch(e){}mnClose();t.focus();try{syncSend()}catch(e){}};
 const _ca=ACT.cancelAux;document.addEventListener('click',e=>{if(mnEl&&!e.target.closest('.mn47')&&e.target.id!=='msgIn')mnClose()},true);
 })();
+
+/* ---------- 9.54: chat list sized like WhatsApp (bigger photo, name, preview, time on the right) ---------- */
+(()=>{const c=document.createElement('style');c.textContent=`
+.srw .li{padding:14px 16px 14px 14px!important;gap:14px!important;min-height:84px;contain-intrinsic-size:auto 84px}
+.srw .li .av{width:54px!important;height:54px!important;font-size:21px!important;flex:none}
+.srw .li .vkring .av{width:54px!important;height:54px!important}
+.srw .li .nm{font-size:18.5px!important;font-weight:600!important;line-height:1.2}
+.srw .li .sub{font-size:15.5px!important;margin-top:3px!important;line-height:1.25}
+.srw .li.unr .sub .pv{font-weight:500!important;color:var(--ink)}
+.srw .li .rt{align-self:flex-start;padding-top:3px;gap:7px;min-width:44px}
+.srw .li .tm9{font-size:13px;color:var(--muted);font-weight:500;white-space:nowrap}
+.srw .li.unr .tm9{color:var(--accent);font-weight:600}
+.srw .li .ucnt,.srw .li .udot{font-size:13px}
+.srw .li .ago{display:none}`;document.head.appendChild(c);
+const _rh=rowHTML;window.rowHTML=rowHTML=function(c){let h=_rh.apply(this,arguments);try{const m=last(c);if(m&&m.t)h=h.replace('<span class="rt">','<span class="rt"><span class="tm9">'+esc(dayLabel(m.t).replace(/^0/,'').replace(/ (AM|PM)$/,x=>x.toLowerCase()))+'</span>')}catch(e){}return h};
+})();
 </script>
 </body></html>
