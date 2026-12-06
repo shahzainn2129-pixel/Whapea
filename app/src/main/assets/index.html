@@ -1068,7 +1068,10 @@ const ACT={
  exportChat:v=>{const c=chatOf(v);if(!c)return;closeSheet();if(typeof Android==='undefined'||typeof Android.saveB64!=='function'){toast('Update the app to export chats');return}
   const nm=c=>c.type==='dm'&&P[c.cid]?P[c.cid].name:(c.name||'Chat'),ln=c.msgs.filter(m=>!m.deleted).map(m=>{const d=new Date(m.t),w=m.from==='me'?ME.name:(P[m.from]?P[m.from].name:'?'),x=m.type==='text'?m.text:m.type==='call'?m.text:'<'+(m.type==='img'?'photo':m.type==='voice'?'voice message':m.type)+'>';return d.toLocaleDateString()+', '+d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' - '+w+': '+(x||'')}).join('\n');
   const b=btoa(unescape(encodeURIComponent('Chat with '+nm(c)+'\n\n'+ln)));
-  toast(Android.saveB64(b,'Vynk chat with '+nm(c).replace(/[^\w ]/g,'')+'.txt','text/plain')?'Saved to Downloads/Vynk':'Could not save the file')},
+  const fn='Vynk chat with '+(nm(c).replace(/[^\w ]/g,'').trim()||'chat')+'.txt';let ok=false;try{ok=Android.saveB64(b,fn,'text/plain')}catch(e){}
+  if(ok){toast('Saved to Downloads/Vynk');return}
+  try{if(typeof Android.shareB64==='function'&&Android.shareB64(b,fn,'text/plain')){toast('Choose where to save');return}}catch(e){}
+  toast('Could not save the file')},
  cm_arch:v=>{chatOf(v).archived=true;closeSheet();if(S.chat)closeChat();render();toast('Chat archived')},
  cm_unread:v=>{const c=chatOf(v);if(c.unread||c.mk){c.unread=0;c.mk=false}else c.mk=true;closeSheet();render()},
  cm_clear:v=>{chatOf(v).msgs=[];closeSheet();refresh();toast('Chat cleared')},

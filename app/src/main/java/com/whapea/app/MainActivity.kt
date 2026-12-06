@@ -590,7 +590,14 @@ class MainActivity : ComponentActivity() {
         fun fileExport(uri: String, name: String, mime: String): Boolean = Core.fileExport(uri, name, mime)
 
         @JavascriptInterface
-        fun saveB64(b64: String, name: String, mime: String): Boolean = Core.saveB64(b64, name, mime)
+        fun saveB64(b64: String, name: String, mime: String): Boolean {
+            if (android.os.Build.VERSION.SDK_INT < 29 &&
+                checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread { try { requestPermissions(arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), 4711) } catch (e: Exception) {} }
+                return false
+            }
+            return Core.saveB64(b64, name, mime)
+        }
 
         @JavascriptInterface
         fun lastCrash(): String = Core.lastCrash()
