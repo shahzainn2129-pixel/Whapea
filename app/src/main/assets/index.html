@@ -917,7 +917,7 @@ function msgHTML(c,m,i){
   if(m.deleted)body=`<div class="gone">${ic('ban',15)} ${own?'You deleted this message':'This message was deleted'}</div>`;
   else{
     if(m.type==='text'){body=(m.x&&window.xBody)?window.xBody(c,m):`<span class="tt">${hl(m.text)}</span>`}
-    if(m.type==='voice'){const on=S.playing===m.id;body=`<div class="voice${on?' playing':''}"><button class="pp" data-a="play" data-v="${m.id}" aria-label="Play">${ic(on?'pause':'play',18)}</button><div class="wave">${[...Array(26)].map((_,k)=>`<i class="${on&&k<S.pp?'on':''}" style="height:${6+((k*7+m.dur*3)%19)}px"></i>`).join('')}</div><small>${dur(on?Math.round(m.dur*S.pp/26):m.dur)}</small>${on?`<button class="spd" data-a="rate" data-v="">${S.rate||1}x</button>`:''}</div>`}
+    if(m.type==='voice'){const on=S.playing===m.id;body=`<div class="voice${on?' playing':''}"><button class="pp" data-a="play" data-v="${m.id}" aria-label="Play">${ic(on?'pause':'play',18)}</button><div class="wave">${[...Array(26)].map((_,k)=>`<i class="${on&&k<S.pp?'on':''}" style="height:${6+((k*7+m.dur*3)%19)}px"></i>`).join('')}</div><small>${dur(on?Math.round(m.dur*S.pp/26):m.dur)}</small>${on?`<button class="spd" data-a="rate" data-v="">${S.rate||1}x</button>`:''}</div>${m.tr?`<div class="vtr">${esc(m.tr)}</div>`:''}`}
     if(m.type==='img')body=`<img class="img" data-a="openMedia" data-v="${m.id}" src="${m.src}" alt="Photo">${m.text?hl(m.text):''}`;
     if(m.type==='video')body=`<div class="vid" data-a="openMedia" data-v="${m.id}"><video src="${m.src}#t=0.2" preload="metadata" muted playsinline></video><span class="vp">${ic('play',30)}</span>${m.dur?`<small>${dur(m.dur)}</small>`:''}</div>${m.text?hl(m.text):''}`;
     if(m.type==='file'||m.type==='audio')body=`<div class="filec"><span class="fi">${ic(m.type==='audio'?'music':'file',20)}</span><span style="min-width:0"><b style="font-weight:600">${esc(m.name)}</b><small>${esc(m.size)}</small></span>${m.src?`<button class="fdl" data-a="openFile" data-v="${m.id}" aria-label="Save to Downloads">${ic('down',18)}</button>`:''}</div>${m.type==='audio'&&m.src?`<audio controls preload="none" src="${esc(m.src)}" style="width:100%;margin-top:6px;height:34px"></audio>`:''}`;
@@ -1097,7 +1097,7 @@ const ACT={
  msg:v=>{const [c,m]=msgById(v);if(!m)return;const own=m.from==='me',editable=own&&m.type==='text'&&!m.deleted&&Date.now()-m.t<15*MIN;
    if(m.deleted){sheet('',A('delMe',v,'trash','Delete for me','','bad'));return}
    sheet('',`<div class="rxrow">${RXOK.map(e=>`<button data-a="react" data-v="${v}|${e}">${e}</button>`).join('')}</div>`+
-   A('replyTo',v,'reply','Reply')+(window.thN&&window.thN(c,m)?A('thread',v,'reply','View thread',window.thN(c,m)+' in this thread'):'')+(m.type==='text'?A('copy',v,'copy','Copy'):'')+A('fwdPick',v,'fwd','Forward')+(window.mMenu?window.mMenu(c,m,v):'')+A('star',v,'star',m.star?'Unstar':'Star')+A('pinMsg',v,'star',c.pin===m.id?'Unpin':'Pin to top')+
+   A('replyTo',v,'reply','Reply')+(window.thN&&window.thN(c,m)?A('thread',v,'reply','View thread',window.thN(c,m)+' in this thread'):'')+(m.type==='text'?A('copy',v,'copy','Copy'):'')+A('fwdPick',v,'fwd','Forward')+(window.mMenu?window.mMenu(c,m,v):'')+A('star',v,'star',m.star?'Unstar':'Star')+(m.type==='voice'&&m.src?A('trans',v,'mic',m.tr?'Hide transcript':'Transcribe','Uses 1 AI question'):'')+A('pinMsg',v,'star',c.pin===m.id?'Unpin':'Pin to top')+
    (editable?A('editMsg',v,'edit','Edit','Available for 15 minutes'):'')+(own?A('info',v,'info','Message info'):'')+A('delMe',v,'trash','Delete for me')+(own?A('delAll',v,'trash','Delete for everyone','','bad'):''))},
  cmFolder:v=>{closeSheet();sheet('Folder',A('setFolder',v+'|','x','None')+A('setFolder',v+'|family','users','Family')+A('setFolder',v+'|work','users','Work'))},
  setFolder:v=>{const[id,f]=v.split('|'),c=chatOf(id);if(!c)return;c.folder=f||null;closeSheet();render();persistSoon();toast(f?'Moved to '+f:'Removed from folder')},
@@ -5390,9 +5390,9 @@ const busyUi=()=>{const b=document.getElementById('aiS');if(b)b.disabled=A.busy}
 document.addEventListener('input',e=>{if(e.target.id==='aiT'){e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,120)+'px'}});
 const errText=(s,j)=>{const e=j&&j.error;return e==='limit'?"You have used all your AI questions for today. Try again tomorrow.":e==='not_configured'?'Vynk AI is not available yet. Please try again later.':e==='busy'?'The AI is busy right now. Try again in a minute.':(e==='upstream'||e==='empty')?'The AI service could not answer right now. Please try again in a few minutes.':s===401?'Please log out and log in again.':'Could not get an answer. Check your internet and try again.'};
 async function ask(){const c=cur();if(!c||A.busy)return;const hist=c.msgs.filter(m=>m.r!=='err').slice(-16).map(m=>({role:m.r==='user'?'user':'model',text:(m.ctx||'')+m.t}));if(!hist.length||hist[hist.length-1].role!=='user')return;
- const im=A.img;A.img=null;A.busy=true;draw();busyUi();
- try{const body={messages:hist};if(im)body.image={mime:im.mime,data:im.b64};
-  const r=await sb('/functions/v1/ai-chat',{m:'POST',b:body});let j=null;try{j=await r.json()}catch(e){}
+ const im=A.img;A.img=null;const pdf=A.pdfSend;A.pdfSend=null;A.busy=true;draw();busyUi();
+ try{const body={messages:hist};if(im)body.image={mime:im.mime,data:im.b64};let ep='/functions/v1/ai-chat';if(pdf){ep='/functions/v1/ai-media';const lu=hist[hist.length-1];body.mode='pdf';body.data=pdf;body.text=(lu&&lu.text||'').replace(/^[\s\S]*```\n\n/,'')}
+  const r=await sb(ep,{m:'POST',b:body});let j=null;try{j=await r.json()}catch(e){}
   if(r.ok&&j&&j.text){const lu=[...c.msgs].reverse().find(z=>z.r==='user');c.msgs.push({r:'model',at:Date.now(),t:j.text,file:(lu&&lu.want)||undefined});if(typeof j.left==='number')A.left=j.left}else c.msgs.push({r:'err',t:errText(r.status,j)})}
  catch(e){c.msgs.push({r:'err',t:errText(0,null)})}
  A.busy=false;c.ts=Date.now();save();if(S.tab==='ai'&&A.cur===c.id){render();const m=document.getElementById('aiM');if(m)m.scrollTop=m.scrollHeight;if(c.msgs[c.msgs.length-1].r==='model')typeIn()}}
@@ -5409,9 +5409,9 @@ function typeIn(){const m=document.getElementById('aiM');if(!m)return;const bs=m
 {const _t=ACT.tab;ACT.tab=function(v){if(v==='ai'&&S.tab!=='ai'){A.cur=null;A.img=null;A.doc=null;A.say=null;try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}return _t.apply(this,arguments)}}
 function send(txt){if(!NET.s){toast('Log in first');return}if(A.busy)return;txt=(txt||'').trim();const dc=A.doc;A.doc=null;if(!txt&&!A.img&&!dc)return;if(!txt&&dc)txt='Summarise this file in simple points.';
  let c=cur();if(!c){c={id:Date.now().toString(36),title:(txt||'Photo').slice(0,40),ts:Date.now(),msgs:[]};A.chats.unshift(c);A.cur=c.id}
- c.msgs=c.msgs.filter(m=>m.r!=='err');c.msgs.push({r:'user',at:Date.now(),t:txt||'What is in this photo?',p:!!A.img,want:wantFile(txt),doc:dc?dc.name:undefined,ctx:dc?'File: '+dc.name+'\n```\n'+dc.text+'\n```\n\n':undefined});save();
+ c.msgs=c.msgs.filter(m=>m.r!=='err');c.msgs.push({r:'user',at:Date.now(),t:txt||'What is in this photo?',p:!!A.img,want:wantFile(txt),doc:dc?dc.name:undefined,ctx:dc&&dc.text!=null?'File: '+dc.name+'\n```\n'+dc.text+'\n```\n\n':undefined});save();
  const t=document.getElementById('aiT');if(t){t.value='';t.style.height='auto'}
- ask()}
+ if(dc&&dc.pdf)A.pdfSend=dc.pdf;ask()}
 ACT.aiSend=()=>send((document.getElementById('aiT')||{}).value);
 ACT.aiSug=v=>send(SUG[+v][1]);
 ACT.aiRetry=()=>{const c=cur();if(!c)return;c.msgs=c.msgs.filter(m=>m.r!=='err');ask()};
@@ -5484,9 +5484,9 @@ ACT.aiSpeak=v=>{const c=cur(),m=c&&c.msgs[+v];if(!m)return;const An=typeof Andro
  toast('Update the app to use read aloud')};
 ACT.aiNew=()=>{if(A.busy)return;A.cur=null;A.img=null;save();if(S.tab==='ai')render();else ACT.tab('ai')};
 ACT.aiNoImg=()=>{A.img=null;const t=(document.getElementById('aiT')||{}).value;render();const e=document.getElementById('aiT');if(e&&t){e.value=t}};
-ACT.aiAttach=()=>{document.querySelectorAll('.pop39').forEach(x=>x.remove());const e=document.createElement('div');e.className='scrim pop39 chmid';e.innerHTML=`<div class="popc sheet"><div class="chdlg"><b>Attach</b><p>Add a photo or a text file to ask about it.</p><div class="ai-at"><button data-a="aiPhoto">${g('img',20)} Photo</button><button data-a="aiFileIn">${g('doc',20)} Text file</button></div><div><button data-a="p47X">Cancel</button></div></div></div>`;e.addEventListener('click',ev=>{if(ev.target===e)e.remove()});phone.append(e)};
+ACT.aiAttach=()=>{document.querySelectorAll('.pop39').forEach(x=>x.remove());const e=document.createElement('div');e.className='scrim pop39 chmid';e.innerHTML=`<div class="popc sheet"><div class="chdlg"><b>Attach</b><p>Add a photo, a PDF or a text file to ask about it.</p><div class="ai-at"><button data-a="aiPhoto">${g('img',20)} Photo</button><button data-a="aiFileIn">${g('doc',20)} PDF or text</button></div><div><button data-a="p47X">Cancel</button></div></div></div>`;e.addEventListener('click',ev=>{if(ev.target===e)e.remove()});phone.append(e)};
 ACT.aiPhoto=()=>{document.querySelectorAll('.pop39').forEach(x=>x.remove());window.__noEdit=true;try{pickFile('image/*',f=>{const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1024/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);const url=cv.toDataURL('image/jpeg',.8);A.img={url,mime:'image/jpeg',b64:url.split(',')[1]};const t=(document.getElementById('aiT')||{}).value;render();const e=document.getElementById('aiT');if(e&&t)e.value=t};im.onerror=()=>toast('Could not open this photo');im.src=rd.result};rd.readAsDataURL(f)})}finally{setTimeout(()=>{window.__noEdit=false},0)}};
-ACT.aiFileIn=()=>{document.querySelectorAll('.pop39').forEach(x=>x.remove());pickFile('.txt,.md,.csv,.json,.js,.py,.html,.css,.xml,.log,.java,.kt,text/*',f=>{if(f.size>120000){toast('File is too big. Use up to 120 KB');return}const rd=new FileReader();rd.onload=()=>{const t=String(rd.result||'');if(!t.trim()||/\u0000/.test(t.slice(0,2000))){toast('This file cannot be read as text');return}A.doc={name:(f.name||'file').slice(0,40),text:t.slice(0,60000)};const v=(document.getElementById('aiT')||{}).value;render();const e=document.getElementById('aiT');if(e&&v)e.value=v};rd.onerror=()=>toast('Could not open this file');rd.readAsText(f)})};
+ACT.aiFileIn=()=>{document.querySelectorAll('.pop39').forEach(x=>x.remove());pickFile('.pdf,application/pdf,.txt,.md,.csv,.json,.js,.py,.html,.css,.xml,.log,.java,.kt,text/*',f=>{if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name||'')){if(f.size>3000000){toast('PDF is too big. Use up to 3 MB');return}const r2=new FileReader();r2.onload=()=>{const b=String(r2.result||'').split(',')[1];if(!b){toast('Could not open this PDF');return}A.doc={name:(f.name||'file.pdf').slice(0,40),pdf:b};const v=(document.getElementById('aiT')||{}).value;render();const e=document.getElementById('aiT');if(e&&v)e.value=v};r2.onerror=()=>toast('Could not open this PDF');r2.readAsDataURL(f);return}if(f.size>120000){toast('File is too big. Use up to 120 KB');return}const rd=new FileReader();rd.onload=()=>{const t=String(rd.result||'');if(!t.trim()||/\u0000/.test(t.slice(0,2000))){toast('This file cannot be read as text');return}A.doc={name:(f.name||'file').slice(0,40),text:t.slice(0,60000)};const v=(document.getElementById('aiT')||{}).value;render();const e=document.getElementById('aiT');if(e&&v)e.value=v};rd.onerror=()=>toast('Could not open this file');rd.readAsText(f)})};
 ACT.aiNoDoc=()=>{A.doc=null;const v=(document.getElementById('aiT')||{}).value;render();const e=document.getElementById('aiT');if(e&&v)e.value=v};
 ACT.aiTone=v=>{const x=TONES[+v];if(x)send(x[1])};
 ACT.aiEdit=v=>{const c=cur(),i=+v,m=c&&c.msgs[i];if(!m||A.busy)return;const t=m.t;c.msgs.length=i;save();render();const e=document.getElementById('aiT');if(e){e.value=t;e.focus();e.style.height='auto';e.style.height=Math.min(e.scrollHeight,110)+'px'}};
@@ -5855,6 +5855,29 @@ window.qHit=(c,m)=>{if(!inQ(c))return false;c.qlist=(c.qlist||[]).concat([{w:c.t
 ACT.qMenu=()=>{closeSheet();const c=chatOf(S.chat);if(!c)return;const q=c.quiet||{on:false,from:'23:00',to:'07:00'};
  dlg(`<b>Quiet hours</b><p>Messages from this chat arrive silently in this window. A short summary is shown after.</p><div class="q47"><label>Quiet hours on<input type="checkbox" id="q-on" ${q.on?'checked':''}></label><label>From<input type="time" id="q-from" value="${q.from}"></label><label>To<input type="time" id="q-to" value="${q.to}"></label></div><div><button data-a="p47X">Cancel</button><button data-a="qSave">Save</button></div>`)};
 ACT.qSave=()=>{const c=chatOf(S.chat);if(!c)return;c.quiet={on:!!$('#q-on').checked,from:$('#q-from').value||'23:00',to:$('#q-to').value||'07:00'};persistSoon();close();toast(c.quiet.on?'Quiet hours on':'Quiet hours off')};
+})();
+
+/* ===== 9.56: voice transcript, saved broadcast lists ===== */
+(function(){
+const stylec=document.createElement('style');stylec.textContent='.vtr{margin:6px 2px 2px;padding:8px 10px;border-radius:10px;background:rgba(127,127,127,.12);font-size:13.5px;line-height:1.45;text-align:left;white-space:pre-wrap;word-break:break-word}.bcs{display:flex;gap:8px;flex-wrap:wrap;padding:8px 16px 0}.bcs button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:6px 12px;font:550 13px var(--font-body,inherit)}.bcs button i{font-style:normal;opacity:.6;margin-left:6px}.bsv{display:flex;gap:8px;padding:8px 16px}.bsv input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:12px;padding:9px 12px;font:inherit}.bsv button{border:0;border-radius:12px;padding:0 14px;background:var(--surface2);color:var(--ink);font:600 13.5px var(--font-body,inherit)}';document.head.appendChild(stylec);
+ACT.trans=async v=>{const r=msgById(v),c=r[0],m=r[1];if(!m)return;closeSheet();
+ if(m.tr){delete m.tr;persistSoon();try{drawMsgs()}catch(e){}return}
+ if(!NET.s){toast('Log in first');return}
+ const d=String(m.src||'').split(',')[1];if(!d){toast('This voice note cannot be read');return}
+ toast('Transcribing…');
+ try{const rs=await sb('/functions/v1/ai-media',{m:'POST',b:{mode:'transcribe',mime:'audio/mp4',data:d}});let j=null;try{j=await rs.json()}catch(e){}
+  if(rs.ok&&j&&j.text){m.tr=j.text;persistSoon();try{drawMsgs()}catch(e){}}
+  else toast(j&&j.error==='limit'?'You have used all AI questions for today':'Could not transcribe right now. Try again later')}
+ catch(e){toast('Could not transcribe. Check your internet')}};
+const KEY='vk_bcl';const lists=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}};const save=l=>{try{localStorage.setItem(KEY,JSON.stringify(l.slice(0,20)))}catch(e){}};
+const paint=pg=>{const L=lists();let w=pg.querySelector('.bcs');if(!w){w=document.createElement('div');w.className='bcs';const h=pg.querySelector('.pk43 .hd');if(h)h.parentNode.insertBefore(w,h)}
+ w.innerHTML=L.map((x,i)=>`<button data-bl="${i}">${esc(x.n)}<i data-bx="${i}" aria-label="Delete list">×</i></button>`).join('');w.style.display=L.length?'':'none'};
+const _bc=ACT.broadcast;ACT.broadcast=function(){_bc.apply(this,arguments);const pg=[...document.querySelectorAll('.pg38')].pop();if(!pg||!pg.querySelector('#bcg'))return;
+ const h=pg.querySelector('.pk43 .hd');const sv=document.createElement('div');sv.className='bsv';sv.innerHTML='<input id="bcn" maxlength="24" placeholder="List name to save selection" autocomplete="off"><button type="button" id="bcsv">Save list</button>';h.parentNode.insertBefore(sv,h);paint(pg);
+ const upd=()=>pg.dispatchEvent(new Event('change',{bubbles:true}));
+ pg.addEventListener('click',ev=>{const x=ev.target.closest('[data-bx]');if(x){ev.stopPropagation();const L=lists();L.splice(+x.dataset.bx,1);save(L);paint(pg);return}
+  const b=ev.target.closest('[data-bl]');if(b){const it=lists()[+b.dataset.bl];if(!it)return;let n=0;pg.querySelectorAll('.gm').forEach(i=>{const on=it.k.includes(i.value);i.checked=on;if(on)n++});upd();if(!n)toast('People in this list are not in your chats');return}
+  if(ev.target.id==='bcsv'){const nm=(pg.querySelector('#bcn').value||'').trim(),ks=[...pg.querySelectorAll('.gm:checked')].map(i=>i.value);if(!ks.length){toast('Choose people first');return}if(!nm){toast('Enter a list name');return}const L=lists().filter(z=>z.n.toLowerCase()!==nm.toLowerCase());L.unshift({n:nm,k:ks});save(L);pg.querySelector('#bcn').value='';paint(pg);toast('List saved')}})};
 })();
 </script>
 </body></html>
