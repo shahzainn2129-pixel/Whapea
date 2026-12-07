@@ -785,7 +785,7 @@ function setNative(row,sw,nc){
   ${NET.s?row('bizDash','chart','Business dashboard','','Ratings, catalogue and ad results'):''}
   ${sec('lock','Privacy')}
   ${row('privChk','shield','Privacy checkup','','Review your privacy settings in one place')}
-  ${NET.s?row('tsv','lock','Two-step verification','','Protect your account with a PIN')+row('recEmail','mail','Recovery email','','Get back in if you forget your password'):''}
+  ${NET.s?row('tsv','lock','Two-step verification','','Protect your account with a PIN')+row('recEmail','mail','Recovery email','','Get back in if you forget your password')+row('devices','phone','Active devices','','See where you are logged in and log out other phones'):''}
   ${row('lockMenu','lock','App lock',SET.lockOn?'On':'Off','Code or fingerprint to open Vynk')}
   ${SET.lockOn&&bioAvail()?`<button class="act" data-a="bioTog" data-v="">${ic('user')}<span class="grow">Unlock with fingerprint</span>${tg(SET.bio)}</button>`:''}
   ${SET.lockOn?row('lockAfter','timer','Lock after',({0:'Immediately',30000:'30 seconds',60000:'1 minute',300000:'5 minutes'})[SET.lockMs]||'30 seconds'):''}
@@ -5878,6 +5878,30 @@ const _bc=ACT.broadcast;ACT.broadcast=function(){_bc.apply(this,arguments);const
  pg.addEventListener('click',ev=>{const x=ev.target.closest('[data-bx]');if(x){ev.stopPropagation();const L=lists();L.splice(+x.dataset.bx,1);save(L);paint(pg);return}
   const b=ev.target.closest('[data-bl]');if(b){const it=lists()[+b.dataset.bl];if(!it)return;let n=0;pg.querySelectorAll('.gm').forEach(i=>{const on=it.k.includes(i.value);i.checked=on;if(on)n++});upd();if(!n)toast('People in this list are not in your chats');return}
   if(ev.target.id==='bcsv'){const nm=(pg.querySelector('#bcn').value||'').trim(),ks=[...pg.querySelectorAll('.gm:checked')].map(i=>i.value);if(!ks.length){toast('Choose people first');return}if(!nm){toast('Enter a list name');return}const L=lists().filter(z=>z.n.toLowerCase()!==nm.toLowerCase());L.unshift({n:nm,k:ks});save(L);pg.querySelector('#bcn').value='';paint(pg);toast('List saved')}})};
+})();
+
+/* ===== 9.56: active devices ===== */
+(function(){
+const DV=(()=>{try{let d=localStorage.getItem('vk_dev');if(!d){d=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2)).replace(/-/g,'').slice(0,20);localStorage.setItem('vk_dev',d)}return d}catch(e){return 'x'+Date.now()}})();
+const dname=()=>{const m=/Android [\d.]+; ([^;)]+?)(?: Build|\)|;)/.exec(navigator.userAgent||'');return m?m[1].trim().slice(0,40):/Android/.test(navigator.userAgent||'')?'Android phone':'Web browser'};
+const ago=t=>{const d=Math.max(0,Date.now()-new Date(t).getTime()),m=Math.round(d/6e4);return m<2?'Active now':m<60?m+' minutes ago':m<1440?Math.round(m/60)+' hours ago':Math.round(m/1440)+' days ago'};
+const st=document.createElement('style');st.textContent='.dv56{padding:6px 16px 24px}.dv56 .dr{display:flex;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line)}.dv56 .di{width:42px;height:42px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;flex:none}.dv56 .dt{flex:1;min-width:0}.dv56 .dt b{display:block;font-size:15.5px}.dv56 .dt small{color:var(--muted);font-size:13px}.dv56 .dr button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:7px 14px;font:600 13px var(--font-body,inherit)}.dv56 .da{width:100%;margin-top:18px;padding:13px;border-radius:14px;border:0;background:var(--surface2);color:var(--bad,#d33);font:600 15px var(--font-body,inherit)}.dv56 .dn{color:var(--muted);font-size:13px;line-height:1.5;padding:14px 4px 0}';document.head.appendChild(st);
+const rq=(path,o)=>sb('/rest/v1/device_sessions'+path,o);
+async function reg(){if(!NET.s||!NET.s.uid)return;try{
+ const r=await rq('?select=revoked&id=eq.'+DV);const a=r.ok?await r.json():null;if(a===null)return;
+ if(a[0]&&a[0].revoked){try{await rq('?id=eq.'+DV,{m:'DELETE'})}catch(e){}toast('You were logged out from another device');try{await ACT.netOut()}catch(e){}return}
+ await rq('',{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:{id:DV,user_id:NET.s.uid,device:dname(),last_seen:new Date().toISOString()}})}catch(e){}}
+const _o=ACT.netOut;ACT.netOut=async function(){try{if(NET.s)await Promise.race([rq('?id=eq.'+DV,{m:'DELETE'}),new Promise(r=>setTimeout(r,3000))])}catch(e){}return _o.apply(this,arguments)};
+let tries=0;const iv=setInterval(()=>{if(NET.s&&NET.s.uid){clearInterval(iv);reg()}else if(++tries>40)clearInterval(iv)},3000);
+setInterval(reg,240000);
+const html=a=>`<div class="dv56">${a.map(x=>{const me=x.id===DV;return `<div class="dr"><span class="di">${ic('phone',22)}</span><span class="dt"><b>${esc(x.device||'Device')}</b><small>${me?'This device · ':''}${esc(me?'Active now':ago(x.last_seen))}</small></span>${me?'':`<button data-dvx="${esc(x.id)}">Log out</button>`}</div>`}).join('')}${a.length>1?'<button class="da" data-dvall="1">Log out all other devices</button>':''}<div class="dn">Logging out another device ends its session the next time Vynk opens there, or within a few minutes if it is open. Your chats stay on each phone.</div></div>`;
+async function show(){const r=await rq('?select=id,device,last_seen,revoked&revoked=eq.false&order=last_seen.desc');const a=r.ok?await r.json():null;return a}
+ACT.devices=async()=>{if(!NET.s){toast('Log in first');return}toast('Loading…');await reg();let a;try{a=await show()}catch(e){a=null}
+ if(!a){toast('Could not load devices. Check your internet');return}
+ const e=window.mkPage38('Active devices',html(a));
+ e.addEventListener('click',async ev=>{const x=ev.target.closest('[data-dvx]'),al=ev.target.closest('[data-dvall]');if(!x&&!al)return;
+  try{const q=x?'?id=eq.'+encodeURIComponent(x.dataset.dvx):'?id=neq.'+DV+'&revoked=eq.false';const r=await rq(q,{m:'PATCH',h:{Prefer:'return=minimal'},b:{revoked:true}});if(!r.ok)throw 0;
+   const b=await show();const c=e.querySelector('.dv56');if(c&&b)c.outerHTML=html(b);toast(x?'Device logged out':'Other devices logged out')}catch(err){toast('Could not log out. Try again')}})};
 })();
 </script>
 </body></html>
