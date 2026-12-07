@@ -448,6 +448,51 @@ class MainActivity : ComponentActivity() {
             return false
         }
 
+        private var stt: android.speech.SpeechRecognizer? = null
+
+        /** true when speech to text can run; asks for the microphone first when needed. */
+        @JavascriptInterface
+        fun sttOk(): Boolean {
+            if (!hasMic()) { runOnUiThread { micLauncher.launch(Manifest.permission.RECORD_AUDIO) }; return false }
+            return android.speech.SpeechRecognizer.isRecognitionAvailable(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun sttStart(lang: String) {
+            runOnUiThread {
+                try {
+                    stt?.destroy()
+                    val r = android.speech.SpeechRecognizer.createSpeechRecognizer(this@MainActivity)
+                    stt = r
+                    r.setRecognitionListener(object : android.speech.RecognitionListener {
+                        override fun onReadyForSpeech(p: Bundle?) { js("nativeSttState('listening')") }
+                        override fun onBeginningOfSpeech() {}
+                        override fun onRmsChanged(v: Float) {}
+                        override fun onBufferReceived(b: ByteArray?) {}
+                        override fun onEndOfSpeech() {}
+                        override fun onEvent(t: Int, p: Bundle?) {}
+                        override fun onPartialResults(p: Bundle?) {
+                            val t = p?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: return
+                            js("nativeStt(" + JSONObject.quote(t) + ",false)")
+                        }
+                        override fun onResults(p: Bundle?) {
+                            val t = p?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
+                            js("nativeStt(" + JSONObject.quote(t) + ",true)")
+                        }
+                        override fun onError(e: Int) { js("nativeSttErr($e)") }
+                    })
+                    val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, lang)
+                        .putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                    r.startListening(i)
+                } catch (e: Exception) { js("nativeSttErr(-1)") }
+            }
+        }
+
+        @JavascriptInterface
+        fun sttStop() { runOnUiThread { try { stt?.stopListening() } catch (e: Exception) {} } }
+
         @JavascriptInterface
         fun recStart(): Boolean = hasMic() && VoiceNote.start(this@MainActivity)
 

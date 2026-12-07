@@ -926,7 +926,7 @@ function msgHTML(c,m,i){
     if(m.type==='call')body=`<div class="filec"><span class="fi callfi${m.call&&m.call.miss?' miss':''}">${ic('phone',20)}</span><span><b style="font-weight:600">${esc(m.text)}</b><small style="${m.call&&m.call.miss?'color:var(--scr,#e5484d)':''}">${esc((m.call&&m.call.sub)||'')}</small></span></div>`;
     if(m.type==='event')body=`<div class="evc"><div class="evh">${ic('timer',16)}<b>Event</b></div><div class="evn">${esc(m.name)}</div><div class="evd">${esc(new Date(m.start).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</div>${m.place?`<div class="evd">${ic('loc',14)} ${esc(m.place)}</div>`:''}${m.desc?`<div class="evx">${esc(m.desc)}</div>`:''}</div>`;
     if(m.type==='contact')body=`<div class="filec"><span class="fi">${ic('user',20)}</span><span><b style="font-weight:600">${esc(m.name)}</b><small>Shared contact</small></span></div>`;
-    if(m.type==='loc')body=isFinite(m.lat)?`<div class="filec"><span class="fi">${ic('loc',20)}</span><span style="min-width:0"><b style="font-weight:600">Location</b><small>${m.lat.toFixed(4)}, ${m.lng.toFixed(4)}</small></span></div><button class="locb" data-a="openLoc" data-v="${m.id}">Open in Maps</button>`:`<div class="loc">${ic('loc',34)}</div>${esc(m.text)}`;
+    if(m.type==='loc')body=isFinite(m.lat)?`<div class="filec"><span class="fi">${ic('loc',20)}</span><span style="min-width:0"><b style="font-weight:600">Location</b><small>${m.lat.toFixed(4)}, ${m.lng.toFixed(4)}</small></span></div><button class="locb" data-a="openLoc" data-v="${m.id}">Open in Maps</button>${m.live?`<small class="lvl">${m.live>Date.now()?"Live location, until "+new Date(m.live).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"Live location ended"}</small>`:""}`:`<div class="loc">${ic('loc',34)}</div>${esc(m.text)}`;
     if(m.type==='poll'){const tot=m.opts.reduce((a,o)=>a+o.v.length,0);body=`<div class="poll"><b>${ic('poll',16)} ${esc(m.q)}</b>${m.opts.map((o,k)=>`<button class="opt ${o.v.includes('me')?'me':''}" data-a="vote" data-v="${m.id}:${k}"><i style="width:${tot?o.v.length/tot*100:0}%"></i><span><span>${esc(o.t)}</span><span>${o.v.length}</span></span></button>`).join('')}</div>`}
   }
   const q=m.reply?`<div class="quote"><b>${esc(m.reply.who)}</b>${esc(m.reply.text)}</div>`:'';
@@ -5902,6 +5902,46 @@ ACT.devices=async()=>{if(!NET.s){toast('Log in first');return}toast('Loading…'
  e.addEventListener('click',async ev=>{const x=ev.target.closest('[data-dvx]'),al=ev.target.closest('[data-dvall]');if(!x&&!al)return;
   try{const q=x?'?id=eq.'+encodeURIComponent(x.dataset.dvx):'?id=neq.'+DV+'&revoked=eq.false';const r=await rq(q,{m:'PATCH',h:{Prefer:'return=minimal'},b:{revoked:true}});if(!r.ok)throw 0;
    const b=await show();const c=e.querySelector('.dv56');if(c&&b)c.outerHTML=html(b);toast(x?'Device logged out':'Other devices logged out')}catch(err){toast('Could not log out. Try again')}})};
+})();
+
+/* ===== 9.56: voice typing, live location ===== */
+(function(){
+const st=document.createElement('style');st.textContent='.lvl{display:block;margin-top:6px;color:var(--muted);font-size:12.5px}.dic .c{position:relative}.dic.on .c{background:#d33!important;color:#fff}';document.head.appendChild(st);
+const _a=ACT.attach;ACT.attach=function(){_a.apply(this,arguments);const g=document.querySelector('.grid4');if(g&&!g.querySelector('[data-a="dictate"]'))g.insertAdjacentHTML('beforeend',`<button data-a="dictate"><span class="c" style="--h:12">${ic('mic',24)}</span>Voice typing</button>`)};
+let base='',on=false;
+const field=()=>document.getElementById('msgIn');
+const lang=()=>(SET.lang==='ur'||SET.language==='ur')?'ur-PK':'en-IN';
+ACT.dictate=()=>{closeSheet();const t=field();if(!t){toast('Open a chat first');return}
+ if(on){try{Android.sttStop()}catch(e){}return}
+ let ok=false;try{ok=Android.sttOk()}catch(e){}
+ if(!ok){toast(typeof Android.sttOk==='function'?'Allow the microphone, or voice typing is not available on this phone. Then try again':'Update Vynk to use voice typing');return}
+ base=t.value?t.value.replace(/\s+$/,'')+' ':'';on=true;toast('Listening… speak now');try{Android.sttStart(lang())}catch(e){on=false}};
+window.nativeStt=(txt,fin)=>{const t=field();if(!t)return;t.value=base+txt;t.dispatchEvent(new Event('input',{bubbles:true}));if(fin){on=false;t.focus()}};
+window.nativeSttState=()=>{};
+window.nativeSttErr=c=>{on=false;toast(c===7||c===6?'I could not hear anything. Try again':c===9?'Allow the microphone for Vynk':c===2||c===1?'Check your internet and try again':'Voice typing is not available right now')};
+/* live location */
+const dlg=c=>{document.querySelectorAll('.pop39').forEach(x=>x.remove());const e=document.createElement('div');e.className='scrim pop39 chmid';e.innerHTML=`<div class="popc sheet"><div class="chdlg"><b>Share location</b><p>Live location updates every 30 seconds while Vynk is open on your phone.</p><div class="ai-at"><button data-a="lvNow">${ic('loc',20)} Current</button><button data-a="lv15">${ic('timer',20)} Live 15 min</button><button data-a="lv60">${ic('timer',20)} Live 1 hour</button></div><div><button data-a="p47X">Cancel</button></div></div></div>`;e.addEventListener('click',ev=>{if(ev.target===e)e.remove()});phone.append(e)};
+const _al=ACT.attLoc;ACT.attLoc=function(){closeSheet();dlg()};
+const close=()=>document.querySelectorAll('.pop39').forEach(x=>x.remove());
+ACT.lvNow=()=>{close();_al.call(ACT)};
+const L={cid:null,id:null,until:0,iv:null,tick:false};
+const stop=()=>{if(L.iv)clearInterval(L.iv);L.iv=null;if(L.id){const c=chatOf(L.cid),m=c&&c.msgs.find(x=>x.id===L.id);if(m){m.live=Date.now();try{sendCtl(c,{t:'lend',id:m.id})}catch(e){}if(S.chat===c.id)drawMsgs(false)}}L.id=null;L.cid=null;persistSoon()};
+const go=min=>{close();const c=chatOf(S.chat);if(!c)return;if(L.id)stop();L.cid=c.id;L.until=Date.now()+min*6e4;L.first=true;_al.call(ACT)};
+ACT.lv15=()=>go(15);ACT.lv60=()=>go(60);
+const _nr=window.nativeLocRes;
+window.nativeLocRes=function(r){
+ if(L.tick){L.tick=false;const c=chatOf(L.cid),m=c&&c.msgs.find(x=>x.id===L.id);if(!m||!r||!isFinite(r.lat))return;
+  m.lat=Math.round(r.lat*1e5)/1e5;m.lng=Math.round(r.lng*1e5)/1e5;try{sendCtl(c,{t:'lloc',id:m.id,lat:m.lat,lng:m.lng,u:L.until})}catch(e){}if(S.chat===c.id)drawMsgs(false);return}
+ if(L.first&&L.cid){S.locCid=L.cid;L.first=false;const c=chatOf(L.cid);const n=c.msgs.length;_nr.apply(this,arguments);const m=c.msgs[c.msgs.length-1];
+  if(c.msgs.length>n&&m&&m.type==='loc'&&m.from==='me'){m.live=L.until;L.id=m.id;try{sendCtl(c,{t:'lloc',id:m.id,lat:m.lat,lng:m.lng,u:L.until})}catch(e){}
+   L.iv=setInterval(()=>{if(Date.now()>=L.until){stop();return}try{L.tick=true;Android.locGet()}catch(e){L.tick=false}},30000);if(S.chat===c.id)drawMsgs(false);toast('Live location is on')}else{L.cid=null}
+  return}
+ return _nr.apply(this,arguments)};
+const _mm=window.mMenu;window.mMenu=function(c,m,v){return (_mm?_mm(c,m,v):'')+(m.type==='loc'&&m.from==='me'&&L.id===m.id?A('lvStop',v,'x','Stop live location'):'')};
+ACT.lvStop=()=>{closeSheet();stop();toast('Live location stopped')};
+const _xc=window.xCtl;window.xCtl=function(c,a,o){
+ if(o&&(o.t==='lloc'||o.t==='lend')&&typeof o.id==='string'){const m=c.msgs.find(x=>x.id===o.id&&x.type==='loc'&&x.from===a);if(m){if(o.t==='lloc'&&isFinite(o.lat)&&isFinite(o.lng)&&Math.abs(o.lat)<=90&&Math.abs(o.lng)<=180){m.lat=+o.lat;m.lng=+o.lng;m.live=Math.min(+o.u||0,Date.now()+3.6e6+6e4)}else if(o.t==='lend')m.live=Date.now();persistSoon();if(S.chat===c.id)drawMsgs(false)}return true}
+ return _xc?_xc.apply(this,arguments):false};
 })();
 </script>
 </body></html>
