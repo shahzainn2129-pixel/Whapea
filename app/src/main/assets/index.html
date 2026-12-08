@@ -5943,5 +5943,24 @@ const _xc=window.xCtl;window.xCtl=function(c,a,o){
  if(o&&(o.t==='lloc'||o.t==='lend')&&typeof o.id==='string'){const m=c.msgs.find(x=>x.id===o.id&&x.type==='loc'&&x.from===a);if(m){if(o.t==='lloc'&&isFinite(o.lat)&&isFinite(o.lng)&&Math.abs(o.lat)<=90&&Math.abs(o.lng)<=180){m.lat=+o.lat;m.lng=+o.lng;m.live=Math.min(+o.u||0,Date.now()+3.6e6+6e4)}else if(o.t==='lend')m.live=Date.now();persistSoon();if(S.chat===c.id)drawMsgs(false)}return true}
  return _xc?_xc.apply(this,arguments):false};
 })();
+
+/* ===== 9.56: larger, crisper message bubbles ===== */
+(function(){const st=document.createElement('style');st.id='big56';st.textContent=`
+html.vk.vk body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+html.vk.vk .mrow .b{padding:9px 14px 7px!important;min-width:64px}
+html.vk.vk .mrow.in .b{--mw:84px!important}html.vk.vk .mrow.out .b{--mw:108px!important}
+html.vk.vk .mrow.in .b{border-radius:5px 22px 22px 22px!important}
+html.vk.vk .mrow.out .b{border-radius:22px 5px 22px 22px!important}
+html.vk.vk .mrow .b .tt{font-size:18.5px!important;line-height:1.42!important;letter-spacing:.005em}
+html.vk.vk .mrow .b .meta{font-size:12.5px!important}
+html.vk.vk .mrow{margin-top:3px;margin-bottom:3px}
+html.vk.vk .mrow .b .rq,html.vk.vk .mrow .b .quote,html.vk.vk .mrow .b .rply{border-radius:12px!important}
+html.vk.vk .mrow .b .rq b,html.vk.vk .mrow .b .quote b,html.vk.vk .mrow .b .rply b{font-size:15.5px!important}
+html.vk.vk .mrow .b .rq span,html.vk.vk .mrow .b .quote span,html.vk.vk .mrow .b .rply span{font-size:15.5px!important}
+html.vk.vk .mrow .b .voice{gap:12px}
+html.vk.vk .mrow .b .voice .pp{width:48px!important;height:48px!important}
+html.vk.vk .mrow .b .voice small{font-size:13.5px!important}
+html.vk.vk .mrow .b .filec{gap:12px}
+html.vk.vk .mrow .b .filec b{font-size:16.5px!important}`;document.head.appendChild(st)})();
 </script>
 </body></html>
