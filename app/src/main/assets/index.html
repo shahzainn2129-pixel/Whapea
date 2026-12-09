@@ -917,7 +917,7 @@ function msgHTML(c,m,i){
   if(m.deleted)body=`<div class="gone">${ic('ban',15)} ${own?'You deleted this message':'This message was deleted'}</div>`;
   else{
     if(m.type==='text'){body=(m.x&&window.xBody)?window.xBody(c,m):`<span class="tt">${hl(m.text)}</span>`}
-    if(m.type==='voice'){const on=S.playing===m.id;body=`<div class="voice${on?' playing':''}"><button class="pp" data-a="play" data-v="${m.id}" aria-label="Play">${ic(on?'pause':'play',18)}</button><div class="wave">${[...Array(26)].map((_,k)=>`<i class="${on&&k<S.pp?'on':''}" style="height:${6+((k*7+m.dur*3)%19)}px"></i>`).join('')}</div><small>${dur(on?Math.round(m.dur*S.pp/26):m.dur)}</small>${on?`<button class="spd" data-a="rate" data-v="">${S.rate||1}x</button>`:''}</div>${m.tr?`<div class="vtr">${esc(m.tr)}</div>`:''}`}
+    if(m.type==='voice'){const on=S.playing===m.id;body=`<div class="voice${on?' playing':''}"><button class="pp" data-a="play" data-v="${m.id}" aria-label="Play">${ic(on?'pause':'play',18)}</button><div class="wave">${[...Array(26)].map((_,k)=>`<i class="${on&&k<S.pp?'on':''}${on&&k>=S.pp-3&&k<S.pp+2?' live':''}" style="height:${6+((k*7+m.dur*3)%19)}px"></i>`).join('')}</div><small>${dur(on?Math.round(m.dur*S.pp/26):m.dur)}</small>${on?`<button class="spd" data-a="rate" data-v="">${S.rate||1}x</button>`:''}</div>${m.tr?`<div class="vtr">${esc(m.tr)}</div>`:''}`}
     if(m.type==='img')body=`<img class="img" data-a="openMedia" data-v="${m.id}" src="${m.src}" alt="Photo">${m.text?hl(m.text):''}`;
     if(m.type==='video')body=`<div class="vid" data-a="openMedia" data-v="${m.id}"><video src="${m.src}#t=0.2" preload="metadata" muted playsinline></video><span class="vp">${ic('play',30)}</span>${m.dur?`<small>${dur(m.dur)}</small>`:''}</div>${m.text?hl(m.text):''}`;
     if(m.type==='file'||m.type==='audio')body=`<div class="filec"><span class="fi">${ic(m.type==='audio'?'music':'file',20)}</span><span style="min-width:0"><b style="font-weight:600">${esc(m.name)}</b><small>${esc(m.size)}</small></span>${m.src?`<button class="fdl" data-a="openFile" data-v="${m.id}" aria-label="Save to Downloads">${ic('down',18)}</button>`:''}</div>${m.type==='audio'&&m.src?`<audio controls preload="none" src="${esc(m.src)}" style="width:100%;margin-top:6px;height:34px"></audio>`:''}`;
@@ -2136,7 +2136,7 @@ if(NATIVE){
       a.ontimeupdate=()=>{if(AUD!==a)return;const pp=Math.min(26,Math.round(26*a.currentTime/Math.max(1,m.dur)));if(pp===S.pp)return;S.pp=pp;
         const bt=document.querySelector('.pp[data-v="'+v+'"]'),vb=bt&&bt.closest('.voice');
         if(!vb){drawMsgs(false);return}
-        vb.querySelectorAll('.wave i').forEach((e,k)=>e.classList.toggle('on',k<pp));
+        vb.querySelectorAll('.wave i').forEach((e,k)=>{e.classList.toggle('on',k<pp);e.classList.toggle('live',k>=pp-3&&k<pp+2)});
         const sm=vb.querySelector('small');if(sm)sm.textContent=dur(Math.min(m.dur,Math.round(a.currentTime)))};
       a.onended=()=>{if(AUD===a){S.playing=null;drawMsgs(false)}};
       a.onerror=fail;a.play().catch(fail);drawMsgs(false)},
@@ -5382,7 +5382,7 @@ function msgsHTML(){const c=cur();
  return c.msgs.map((m,i)=>{const pv=c.msgs[i-1],u=m.r==='user',grp=pv&&((pv.r==='user')===u)?' grp':'';
  if(u)return `<div class="mrow out${grp}"><div class="b tx"><span class="tt">${m.p?`<span class="ai-ph">${g('clip',14)} Photo</span>`:''}${m.doc?`<span class="ai-ph">${g('doc',14)} ${esc(m.doc)}</span> `:''}${fmt(m.t)}</span>${m.at?`<span class="meta">${tm(m)}</span>`:''}</div>${!A.busy?`<button class="ai-ed" data-a="aiEdit" data-v="${i}" aria-label="Edit message">${g('edit',15,2)}</button>`:''}</div>`;
  if(m.r==='err')return `<div class="mrow in ai-a err${grp}"><div class="b tx"><div>${esc(m.t)}</div><div class="ai-ac"><button data-a="aiRetry">${g('retry',15)} Try again</button></div></div></div>`;
- return `<div class="mrow in ai-a${grp}"><div class="b tx ai-b">${fmt(m.t)}${m.file?fileCard(m,i):''}<div class="ai-ac"><button data-a="aiCopy" data-v="${i}" aria-label="Copy">${g('copy',17)}</button><button data-a="aiSpeak" data-v="${i}" class="${A.say===i?'on':''}" aria-label="${A.say===i?'Stop':'Read aloud'}">${g(A.say===i?'stop':'vol',17)}</button><button data-a="aiLike" data-v="${i}|up" class="${m.fb==='up'?'on':''}" aria-label="Good answer">${g('up',17)}</button><button data-a="aiLike" data-v="${i}|dn" class="${m.fb==='dn'?'on':''}" aria-label="Bad answer" style="--f:-1">${g('up',17)}</button>${i===c.msgs.length-1&&!A.busy?`<button data-a="aiRegen" aria-label="Try again">${g('retry',17)}</button>`:''}<button data-a="aiDl" data-v="${i}" aria-label="Download">${g('dl',17)}</button>${m.at?`<span class="meta">${tm(m)}</span>`:''}</div></div>${i===c.msgs.length-1&&!A.busy?`<div class="ai-tn">${TONES.map((x,k)=>`<button data-a="aiTone" data-v="${k}">${x[0]}</button>`).join('')}</div>`:''}</div>`}).join('')+(A.busy?`<div class="mrow in ai-a"><div class="b tx ai-b"><span class="ai-t"><i></i><i></i><i></i></span></div></div>`:'')}
+ return `<div class="mrow in ai-a${grp}"><div class="b tx ai-b">${fmt(m.t)}${m.file?fileCard(m,i):''}<div class="ai-ac"><button data-a="aiCopy" data-v="${i}" aria-label="Copy">${g('copy',17)}</button><button data-a="aiSpeak" data-v="${i}" class="${A.say===i?'on':''}" aria-label="${A.say===i?'Stop':'Read aloud'}">${g(A.say===i?'stop':'vol',17)}</button><button data-a="aiLike" data-v="${i}|up" class="${m.fb==='up'?'on':''}" aria-label="Good answer">${g('up',17)}</button><button data-a="aiLike" data-v="${i}|dn" class="${m.fb==='dn'?'on':''}" aria-label="Bad answer" style="--f:-1">${g('up',17)}</button>${i===c.msgs.length-1&&!A.busy?`<button data-a="aiRegen" aria-label="Try again">${g('retry',17)}</button>`:''}<button data-a="aiDl" data-v="${i}" aria-label="Download">${g('dl',17)}</button>${m.at?`<span class="meta">${tm(m)}</span>`:''}</div></div>${i===c.msgs.length-1&&!A.busy?`<div class="ai-tn">${TONES.map((x,k)=>`<button data-a="aiTone" data-v="${k}">${x[0]}</button>`).join('')}</div>`:''}</div>`}).join('')+(A.busy&&!A.stm?`<div class="mrow in ai-a"><div class="b tx ai-b"><span class="ai-t"><i></i><i></i><i></i></span></div></div>`:'')}
 const wpAi=()=>{const m=document.getElementById('aiM');if(m&&typeof applyWp==='function'){try{applyWp(m,null)}catch(e){}m.classList.add('ai-m')}};
 function aiHTML(){load();
  if(!NET.s)return `<div class="ai47"><div class="ai-e"><span class="ai-big">${g('lock',32,1.7)}</span><h2>Log in to use Vynk AI</h2><p>Vynk AI works with your internet account.</p><button class="ai-go" data-a="netAcct">Log in</button></div></div>`;
@@ -5396,10 +5396,23 @@ const errText=(s,j)=>{const e=j&&j.error;return e==='limit'?"You have used all y
 async function ask(){const c=cur();if(!c||A.busy)return;const hist=c.msgs.filter(m=>m.r!=='err').slice(-16).map(m=>({role:m.r==='user'?'user':'model',text:(m.ctx||'')+m.t}));if(!hist.length||hist[hist.length-1].role!=='user')return;
  const im=A.img;A.img=null;const pdf=A.pdfSend;A.pdfSend=null;A.busy=true;draw();busyUi();
  try{const body={messages:hist};if(im)body.image={mime:im.mime,data:im.b64};let ep='/functions/v1/ai-chat';if(pdf){ep='/functions/v1/ai-media';const lu=hist[hist.length-1];body.mode='pdf';body.data=pdf;body.text=(lu&&lu.text||'').replace(/^[\s\S]*```\n\n/,'')}
-  const r=await sb(ep,{m:'POST',b:body});let j=null;try{j=await r.json()}catch(e){}
-  if(r.ok&&j&&j.text){const lu=[...c.msgs].reverse().find(z=>z.r==='user');c.msgs.push({r:'model',at:Date.now(),t:j.text,file:(lu&&lu.want)||undefined});if(typeof j.left==='number')A.left=j.left}else c.msgs.push({r:'err',t:errText(r.status,j)})}
+  if(!pdf)body.stream=true;
+  const r=await sb(ep,{m:'POST',b:body});let j=null;let strm=false;
+  if(r.ok&&r.body&&/event-stream/.test(r.headers.get('content-type')||'')){
+   strm=true;A.lastStm=true;const lu=[...c.msgs].reverse().find(z=>z.r==='user');const mm={r:'model',at:Date.now(),t:'',file:(lu&&lu.want)||undefined};
+   const rd=r.body.getReader(),dcd=new TextDecoder();let bf='',er=null,tm=0;
+   const paint=()=>{tm=0;if(S.tab==='ai'&&A.cur===c.id){A.stm=true;draw()}};
+   try{while(true){const x=await rd.read();if(x.done)break;bf+=dcd.decode(x.value,{stream:true});let i;
+    while((i=bf.indexOf('\n'))>=0){const ln=bf.slice(0,i).trim();bf=bf.slice(i+1);if(ln.indexOf('data:')!==0)continue;
+     try{const o=JSON.parse(ln.slice(5));if(o.d){if(!mm.t)c.msgs.push(mm);mm.t+=o.d;if(!tm)tm=setTimeout(paint,50)}else if(o.done){if(typeof o.left==='number')A.left=o.left}else if(o.error)er=o.error}catch(e){}}}}catch(e){er=er||'cut'}
+   if(tm){clearTimeout(tm)}A.stm=false;
+   if(!mm.t){c.msgs.push({r:'err',t:errText(0,{error:er||'empty'})});strm=false}
+   else if(er==='cut'){mm.t+='\n\n(The answer was cut off. Tap try again for the full answer.)'}
+  }else{try{j=await r.json()}catch(e){}}
+  if(strm){}
+  else if(r.ok&&j&&j.text){const lu=[...c.msgs].reverse().find(z=>z.r==='user');c.msgs.push({r:'model',at:Date.now(),t:j.text,file:(lu&&lu.want)||undefined});if(typeof j.left==='number')A.left=j.left}else c.msgs.push({r:'err',t:errText(r.status,j)})}
  catch(e){c.msgs.push({r:'err',t:errText(0,null)})}
- A.busy=false;c.ts=Date.now();save();if(S.tab==='ai'&&A.cur===c.id){render();const m=document.getElementById('aiM');if(m)m.scrollTop=m.scrollHeight;if(c.msgs[c.msgs.length-1].r==='model')typeIn()}}
+ const wasStm=c.msgs.length&&c.msgs[c.msgs.length-1].r==='model'&&c.msgs[c.msgs.length-1].t&&A.lastStm;A.stm=false;A.busy=false;c.ts=Date.now();save();if(S.tab==='ai'&&A.cur===c.id){render();const m=document.getElementById('aiM');if(m)m.scrollTop=m.scrollHeight;if(c.msgs[c.msgs.length-1].r==='model'&&!A.lastStm)typeIn()}A.lastStm=false}
 function typeIn(){const m=document.getElementById('aiM');if(!m)return;const bs=m.querySelectorAll('.ai-a:not(.err) .ai-b'),b=bs[bs.length-1];if(!b)return;
  const tail=[...b.children].filter(e=>e.classList.contains('ai-ac')||e.classList.contains('ai-fc'));tail.forEach(e=>{e.style.visibility='hidden'});
  const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),nodes=[];let n;while(n=w.nextNode()){if(tail.some(t=>t.contains(n)))continue;if(n.nodeValue.length)nodes.push([n,n.nodeValue])}
@@ -5992,7 +6005,7 @@ html:root:root:root:root.bw.bw.bw img.dp,html:root:root:root:root.bw.bw.bw .av{b
 html:root:root:root:root.bw.bw.bw .sm,html:root:root:root:root.bw.bw.bw .sa,html:root:root:root:root.bw.bw.bw .sd{background:#000!important;color:#fff!important;border:1px solid #fff}
 html:root:root:root:root.bw.bw.bw nav.nav{background:#000!important;border:1px solid #fff}html:root:root:root:root.bw.bw.bw nav .pill,html:root:root:root:root.bw.bw.bw nav .on .pill{background:#000!important;border:1px solid #fff;color:#fff!important}
 html:root:root:root:root.bw.bw.bw .badge,html:root:root:root:root.bw.bw.bw .ucnt{background:#fff!important;background-image:none!important;color:#000!important}
-html:root:root:root:root.bw.bw.bw #sendBtn,html:root:root:root:root.bw.bw.bw #micBtn,html:root:root:root:root.bw.bw.bw .comp .ib.pri,html:root:root:root:root.bw.bw.bw i.vkplus,html:root:root:root:root.bw.bw.bw .ib.pri{background:#fff!important;background-image:none!important;color:#000!important;box-shadow:none!important}html:root:root:root:root.bw.bw.bw .dlbl>*{background:#000!important;border:1px solid #fff;color:#fff!important}html:root:root:root:root.bw.bw.bw .mrow .b .voice .pp{border:1px solid #fff}html:root:root:root:root.bw.bw.bw .voice .wave i{background:currentColor!important;opacity:1!important}html:root:root:root:root.bw.bw.bw .mrow.in .b .voice .pp{background:#fff!important;color:#000!important}
+html:root:root:root:root.bw.bw.bw #sendBtn,html:root:root:root:root.bw.bw.bw #micBtn,html:root:root:root:root.bw.bw.bw .comp .ib.pri,html:root:root:root:root.bw.bw.bw i.vkplus,html:root:root:root:root.bw.bw.bw .ib.pri{background:#fff!important;background-image:none!important;color:#000!important;box-shadow:none!important}html:root:root:root:root.bw.bw.bw .dlbl>*{background:#000!important;border:1px solid #fff;color:#fff!important}html:root:root:root:root.bw.bw.bw .mrow .b .voice .pp{border:1px solid #fff}html:root:root:root:root.bw.bw.bw .voice .wave i{background:currentColor!important}html:root:root:root:root.bw.bw.bw .mrow.in .b .voice .pp{background:#fff!important;color:#000!important}
 html:root:root:root:root.bw.bw.bw .tk.read,html:root:root:root:root.bw.bw.bw span.tk{color:#fff!important}
 `;document.head.appendChild(st);
 const isBW=()=>SET.thm==='bw'||(!SET.thm&&SET.theme!=='light');
@@ -6031,5 +6044,18 @@ ACT.bubC=v=>{const [w,c]=String(v).split('|');if(!HX.test(c))return;SET[w==='o'?
 ACT.bubReset=()=>{delete SET.bubOut;delete SET.bubIn;SET.bub='';{const q=document.getElementById('bubcss');if(q)q.textContent=''}bcss();persistSoon();redraw();toast('Bubble colours reset')};
 window.bubName=(o=>function(){return (HX.test(SET.bubOut||'')||HX.test(SET.bubIn||''))?'Custom':o()})(window.bubName);
 })();
+
+/* ===== 9.58: voice message waveform: separate bars, live playhead ===== */
+(function(){const st=document.createElement('style');st.id='vw58';st.textContent=`
+html body .mrow .voice{display:flex;align-items:center;gap:10px;min-width:250px}html body .mrow .voice small{flex:none}html body .mrow .voice .spd{flex:none;margin-left:0}html body .mrow .voice .pp{flex:none}
+html body .mrow .voice .wave{display:flex;align-items:center;flex:1 1 auto;min-width:70px;height:36px;gap:2px;justify-content:flex-start;overflow:hidden}
+html body .mrow .voice .wave i{flex:1 1 0;width:auto;min-width:1.5px;max-width:4px;border-radius:3px;background:currentColor;opacity:.32;transform-origin:center;animation:none;transition:opacity .12s}
+html body .mrow .voice .wave i.on{opacity:1;animation:none}
+html body .mrow .voice.playing .wave i.live{animation:vlive58 .7s ease-in-out infinite alternate}
+html body .mrow .voice.playing .wave i.live:nth-child(odd){animation-duration:.55s}
+html body .mrow .voice.playing .wave i.live:nth-child(3n){animation-delay:-.2s}
+html body .mrow .voice.playing .wave i.live:nth-child(3n+1){animation-delay:-.4s}
+@keyframes vlive58{from{transform:scaleY(.6)}to{transform:scaleY(1.55)}}
+@media (prefers-reduced-motion:reduce){html body .mrow .voice.playing .wave i.live{animation:none}}`;document.head.appendChild(st)})();
 </script>
 </body></html>
