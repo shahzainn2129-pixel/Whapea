@@ -217,6 +217,8 @@ object NetWatch {
                                         }
                                     } catch (e: Exception) { }
                                 }
+                                "ra" -> Core.notifyMsg(f.getString("sender"), who, "accepted your invitation")
+                                "rd" -> Core.notifyMsg(f.getString("sender"), who, "did not accept your invitation")
                                 "c" -> if (fresh) { Core.notifyCallFrom(who); Core.ringStart(); ringUntil = System.currentTimeMillis() + 40000
                                     try {
                                         if (s.optString("uid").isNotBlank()) {
@@ -229,6 +231,7 @@ object NetWatch {
                             continue
                         }
                         when (p.optString("t")) {
+                            "invr" -> Core.notifyMsg(f.getString("sender"), who, if (p.optInt("ok") == 1) "accepted your invitation" else "did not accept your invitation")
                             "msg" -> {
                                 val body = when (p.optString("type")) {
                                     "img" -> if (p.optInt("once") == 1) "Photo (view once)" else "Photo"
@@ -236,7 +239,8 @@ object NetWatch {
                                     "voice" -> "Voice message"; "audio" -> "Audio"; "file" -> "Document"; "contact" -> "Contact"
                                     "loc" -> "Location"; "poll" -> "Poll"; else -> p.optString("text").take(300)
                                 }
-                                if (p.has("g")) Core.notifyMsg(f.getString("sender"), who, body)
+                                if (p.optInt("inv") == 1) Core.notifyMsg(f.getString("sender"), who, "invited you to chat")
+                                else if (p.has("g")) Core.notifyMsg(f.getString("sender"), who, body)
                                 else Notif.push(f.getString("sender"), who, p.optString("id"), body)
                                 try {
                                     val mid = p.optString("id")
