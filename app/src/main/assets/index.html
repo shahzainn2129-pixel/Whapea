@@ -6020,6 +6020,8 @@ html:root:root:root:root.bw.bw.bw nav.nav{background:#000!important;border:1px s
 html:root:root:root:root.bw.bw.bw .badge,html:root:root:root:root.bw.bw.bw .ucnt{background:#fff!important;background-image:none!important;color:#000!important}
 html:root:root:root:root.bw.bw.bw #sendBtn,html:root:root:root:root.bw.bw.bw #micBtn,html:root:root:root:root.bw.bw.bw .comp .ib.pri,html:root:root:root:root.bw.bw.bw i.vkplus,html:root:root:root:root.bw.bw.bw .ib.pri{background:#fff!important;background-image:none!important;color:#000!important;box-shadow:none!important}html:root:root:root:root.bw.bw.bw .dlbl>*{background:#000!important;border:1px solid #fff;color:#fff!important}html:root:root:root:root.bw.bw.bw .mrow .b .voice .pp{border:1px solid #fff}html:root:root:root:root.bw.bw.bw .voice .wave i{background:currentColor!important}html:root:root:root:root.bw.bw.bw .mrow.in .b .voice .pp{background:#fff!important;color:#000!important}
 html:root:root:root:root.bw.bw.bw .tk.read,html:root:root:root:root.bw.bw.bw span.tk{color:#fff!important}
+html:root:root:root:root.bw.bw.bw .li .tk.read,html:root:root:root:root.bw.bw.bw .li span.tk.read{color:#34b7f1!important}
+html:root:root:root:root.bw.bw.bw .mrow.out .b .tk.read{color:#0a7cff!important}
 `;document.head.appendChild(st);
 const isBW=()=>SET.thm==='bw'||(!SET.thm&&SET.theme!=='light');
 const apply=()=>{document.documentElement.classList.toggle('bw',isBW())};
@@ -6070,5 +6072,44 @@ html body .mrow .voice.playing .wave i.live:nth-child(3n){animation-delay:-.2s}
 html body .mrow .voice.playing .wave i.live:nth-child(3n+1){animation-delay:-.4s}
 @keyframes vlive58{from{transform:scaleY(.6)}to{transform:scaleY(1.55)}}
 @media (prefers-reduced-motion:reduce){html body .mrow .voice.playing .wave i.live{animation:none}}`;document.head.appendChild(st)})();
+
+/* ===== 9.58: automatic contrast guard: text is never lost against its background in any theme ===== */
+(function(){
+const pc=s=>{const m=s&&s.match(/[\d.]+/g);if(!m||m.length<3)return null;return [+m[0],+m[1],+m[2],m[3]===undefined?1:+m[3]]};
+const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
+const cr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+let busy=false,tm=0;
+function run(){
+ if(busy)return;busy=true;
+ try{
+  document.querySelectorAll('[data-cg]').forEach(e=>{e.style.removeProperty('color');e.removeAttribute('data-cg')});
+  const cache=new Map(),H=innerHeight,W=innerWidth;
+  const bgOf=e=>{if(!e)return [255,255,255,1];if(cache.has(e))return cache.get(e);const cs=getComputedStyle(e);let r;
+   if(cs.backgroundImage!=='none')r='img';else{const c=pc(cs.backgroundColor);r=(c&&c[3]>.6)?c:bgOf(e.parentElement)}
+   cache.set(e,r);return r};
+  let n=0;
+  const els=document.querySelectorAll('body *');
+  for(const e of els){
+   if(n>1500)break;
+   const tg=e.tagName;if(tg==='SCRIPT'||tg==='STYLE'||tg==='SVG'||tg==='svg'||tg==='IMG'||tg==='CANVAS')continue;
+   let own=false;for(const k of e.childNodes){if(k.nodeType===3&&k.textContent.trim()){own=true;break}}
+   if(!own&&tg!=='INPUT'&&tg!=='TEXTAREA')continue;
+   const r=e.getBoundingClientRect();if(r.width<2||r.height<2||r.bottom<0||r.top>H||r.right<0||r.left>W)continue;
+   const cs=getComputedStyle(e);if(cs.visibility==='hidden'||cs.display==='none'||+cs.opacity===0)continue;
+   n++;const fg=pc(cs.color);if(!fg||fg[3]<.2)continue;
+   const bg=bgOf(e);if(bg==='img')continue;
+   const eff=fg[3]<1?[fg[0],fg[1],fg[2]]:fg;
+   if(cr(eff,bg)<3){const dark=lum(bg)<.4;e.style.setProperty('color',dark?'#ffffff':'#000000','important');e.setAttribute('data-cg','1')}
+  }
+ }catch(_){}
+ busy=false;
+}
+const sched=()=>{clearTimeout(tm);tm=setTimeout(run,160)};
+try{new MutationObserver(sched).observe(document.body,{childList:true,subtree:true})}catch(_){}
+try{new MutationObserver(sched).observe(document.documentElement,{attributes:true,attributeFilter:['class','data-theme']})}catch(_){}
+document.addEventListener('click',sched,true);document.addEventListener('transitionend',sched,true);
+setTimeout(run,500);setInterval(run,4000);
+window.cgRun=run;
+})();
 </script>
 </body></html>
