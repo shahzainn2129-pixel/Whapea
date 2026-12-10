@@ -1982,7 +1982,7 @@ window.nativeData=(a,raw)=>{
       if(window.xRecv)window.xRecv(c,a,o,m);if(o.fwd)m.fwd=true;if(o.fwdN)m.fwdN=Math.max(1,Math.min(99,Math.round(+o.fwdN)||1));if(o.inv)m.inv=1;
       if(o.reply&&typeof o.reply==='object')m.reply={who:cl(o.reply.who,30),text:cl(o.reply.text,200)};
       c.msgs.push(m);c.typing=null;clearTimeout(TY[a]);awayCheck(c,type);if(m.inv&&c.req)toast(P[a].name+' invited you to chat');
-      if(S.chat===c.id){sendReads(c)}else{c.unread=(c.unread||0)+1;if(!(window.qHit&&window.qHit(c,m)))toast(P[a].name+': '+prev(m))}
+      if(S.chat===c.id){sendReads(c)}else{c.unread=(c.unread||0)+1;if(!(window.qHit&&window.qHit(c,m)))toast(m.inv&&c.req?P[a].name+' invited you to chat':P[a].name+': '+prev(m))}
     }
     if(c.type==='dm')tx(a,JSON.stringify({t:'ack',id:cl(o.id,40)}));
     refresh();return}
@@ -6160,6 +6160,24 @@ html:root:root:root:root:root .field,html:root:root:root:root:root input.field,h
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html:root:root:root:root:root{--gl:rgba(40,40,40,.92)!important;--gl2:rgba(50,50,50,.96)}}
 `;
 document.head.appendChild(st);
+})();
+
+/* ===== 9.59: invitations: Accept / Decline right in the chat list, and a clear message when the other person cannot receive yet ===== */
+(function(){
+const st=document.createElement('style');
+st.textContent='.invrow{display:flex;align-items:center;gap:8px;margin:-4px 16px 10px 84px}.invrow span{flex:1;font-size:13px;color:var(--muted)}.invrow button{height:34px;padding:0 16px;border-radius:17px;border:1px solid var(--gb,var(--line));background:var(--gl,transparent);color:var(--ink);font:600 13px var(--font-body,inherit)}.invrow button.go{background:var(--ink);color:var(--bg);border:0}';
+document.head.appendChild(st);
+try{const _r=rowHTML;window.rowHTML=rowHTML=function(c){let h=_r.apply(this,arguments);try{if(c&&c.req&&!c.blocked&&c.type==='dm')h+=`<div class="invrow"><span>Invitation</span><button data-a="invDec" data-v="${esc(c.id)}">Decline</button><button class="go" data-a="invAcc" data-v="${esc(c.id)}">Accept</button></div>`}catch(e){}return h}}catch(e){}
+ACT.invAcc=v=>{const c=chatOf(v);if(!c)return;c.req=false;c.known=true;persistSoon();try{sendReads(c)}catch(e){}try{tx(c.cid,JSON.stringify({t:'invr',ok:1}))}catch(e){}toast('Invitation accepted');render()};
+ACT.invDec=v=>{const c=chatOf(v);if(!c)return;sheet('Decline invitation?',`<div class="note2" style="font-size:14px">They will not be able to message you. You can unblock them any time in Settings, Blocked.</div><button class="btn" data-a="invDecGo" data-v="${esc(v)}">Decline</button><button class="btn ghost" data-a="closeSheet">Cancel</button>`)};
+ACT.invDecGo=v=>{const c=chatOf(v);closeSheet();if(!c)return;try{tx(c.cid,JSON.stringify({t:'invr',ok:0}))}catch(e){}c.req=false;c.blocked=true;c.msgs=[];c.unread=0;persistSoon();toast('Invitation declined');render()};
+if(typeof ACT.closeSheet!=='function')ACT.closeSheet=()=>closeSheet();
+const _is=ACT.invSend;
+ACT.invSend=async function(v){
+  const msg=($('#invm')?.value||'');
+  let pe=null;try{pe=await e2Peer(v,true)}catch(e){}
+  if(!pe){const p=P['u:'+v];closeSheet();sheet('Cannot invite yet',`<div class="note2" style="font-size:14px;line-height:1.6">${esc((p&&p.name)||'This person')} has not set up secure messaging yet. They need to open the latest Vynk once (update the app, then open it). After that you can send the invitation.</div><button class="btn" data-a="closeSheet">OK</button>`);return}
+  return _is.apply(this,arguments)};
 })();
 </script>
 </body></html>
