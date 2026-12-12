@@ -5050,7 +5050,7 @@ ACT.privChk=()=>open('Privacy checkup',(s)=>{
  const tg=(k,l,sub,ic)=>`<button class="r47" data-a="p47sw" data-v="${k}"><i>${g(ic,20)}</i><span class="r7t"><b>${l}</b><small>${sub}</small></span><span class="tg ${SET[k]!==false&&SET[k]?'on':''}"></span></button>`;
  s.innerHTML=`<div class="sc47"><div class="ring47" style="--p:${pc}"><b>${n}/${items.length}</b></div><div><b>${n===items.length?'All set':'Review these'}</b><p>${n===items.length?'Every recommended protection is on.':(items.length-n)+' recommended protection'+(items.length-n>1?'s are':' is')+' off.'}</p></div></div>`+
  box(items.map(x=>R(x[0],x[1],x[2],x[3]?'On':'Off',x[4],'',x[3]?'ok':'warn')).join(''),'Recommended')+
- box(tg('receipts','Read receipts','Blue ticks when someone reads your message','eye')+(NATIVE?tg('online','Last seen and online','If off, others cannot see you and you cannot see them','user')+tg('typing','Typing indicator','Show when you are typing, and see others typing','edit'):''),'Who sees what')+
+ box(tg('receipts','Read receipts','Blue ticks when someone reads your message','eye')+tg('lpv','Link previews','Show a title and picture under links. The link is fetched through Vynk servers.','link')+(NATIVE?tg('online','Last seen and online','If off, others cannot see you and you cannot see them','user')+tg('typing','Typing indicator','Show when you are typing, and see others typing','edit'):''),'Who sees what')+
  box(R('shield','Blocked contacts','',String(chats.filter(c=>c.blocked).length),'blocked')+R('lock','Messages are end-to-end encrypted','Only you and the person you chat with can read them'),'Contacts and encryption')},'priv47');
 ACT.p47sw=k=>{ACT.sw(k);setTimeout(re,30)};
 /* ---- storage manager ---- */
@@ -6178,6 +6178,34 @@ ACT.invSend=async function(v){
   let pe=null;try{pe=await e2Peer(v,true)}catch(e){}
   if(!pe){const p=P['u:'+v];closeSheet();sheet('Cannot invite yet',`<div class="note2" style="font-size:14px;line-height:1.6">${esc((p&&p.name)||'This person')} has not set up secure messaging yet. They need to open the latest Vynk once (update the app, then open it). After that you can send the invitation.</div><button class="btn" data-a="closeSheet">OK</button>`);return}
   return _is.apply(this,arguments)};
+})();
+
+/* ===== 9.60: link previews under links in chat bubbles ===== */
+(function(){
+if(SET.lpv===undefined)SET.lpv=true;
+const LK=/https?:\/\/[^\s<>"']+/i;
+let C={};try{C=JSON.parse(localStorage.getItem('vk_lp')||'{}')}catch(e){}
+const pend={};
+const save=()=>{try{const k=Object.keys(C);if(k.length>80)k.slice(0,k.length-80).forEach(x=>delete C[x]);localStorage.setItem('vk_lp',JSON.stringify(C))}catch(e){}};
+const st=document.createElement('style');
+st.textContent='.lpc{display:block;margin:6px 0 2px;border-radius:12px;overflow:hidden;background:rgba(127,127,127,.16);text-align:left;color:inherit;text-decoration:none}.lpc img{display:block;width:100%;max-height:150px;object-fit:cover}.lpc .lt{padding:8px 10px}.lpc b{display:block;font-size:13.5px;line-height:1.3;max-height:2.6em;overflow:hidden}.lpc span{display:block;font-size:12.5px;opacity:.75;line-height:1.3;max-height:2.6em;overflow:hidden;margin-top:2px}.lpc i{display:block;font-style:normal;font-size:11.5px;opacity:.6;margin-top:3px}';
+document.head.appendChild(st);
+async function get(u){
+ if(C[u])return Promise.resolve(C[u]);if(pend[u])return pend[u];
+ return pend[u]=(async()=>{try{const r=await sb('/functions/v1/link-preview',{m:'POST',b:{url:u}});if(!r.ok)return null;const j=await r.json();if(!j||j.error)return null;C[u]=j;save();return j}catch(e){return null}finally{delete pend[u]}})()}
+function card(b,u,j){
+ if(!j||(!j.title&&!j.img))return;if(b.querySelector('.lpc'))return;
+ const a=document.createElement('button');a.className='lpc';a.setAttribute('data-a','openLink');a.setAttribute('data-v',u);
+ a.innerHTML=(j.img?'<img loading="lazy" referrerpolicy="no-referrer" src="'+esc(j.img)+'" alt="" onerror="this.remove()">':'')+'<div class="lt"><b>'+esc(j.title||j.host||'')+'</b>'+(j.desc?'<span>'+esc(j.desc)+'</span>':'')+'<i>'+esc(j.host||'')+'</i></div>';
+ b.appendChild(a)}
+function scan(){
+ if(SET.lpv===false)return;
+ document.querySelectorAll('.mrow .b.tx:not([data-lp])').forEach(b=>{
+  b.setAttribute('data-lp','1');const m=(b.textContent||'').match(LK);if(!m)return;const u=m[0].replace(/[).,!?]+$/,'');
+  get(u).then(j=>{if(b.isConnected)card(b,u,j)})})}
+let tm=0;const sched=()=>{clearTimeout(tm);tm=setTimeout(scan,250)};
+try{new MutationObserver(sched).observe(document.body,{childList:true,subtree:true})}catch(e){}
+setTimeout(scan,600);
 })();
 </script>
 </body></html>
