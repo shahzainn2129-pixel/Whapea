@@ -6207,5 +6207,108 @@ let tm=0;const sched=()=>{clearTimeout(tm);tm=setTimeout(scan,250)};
 try{new MutationObserver(sched).observe(document.body,{childList:true,subtree:true})}catch(e){}
 setTimeout(scan,600);
 })();
+
+/* ===== 9.60: linked web browser (phone approves, web runs as a second device) ===== */
+(function(){
+const WEB=!!window.__WEB,SRC=WEB?'w':'p';
+const ECK={name:'ECDH',namedCurve:'P-256'};
+const b64=u=>{u=new Uint8Array(u);let s='';u.forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
+const unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const sub=()=>window.crypto&&crypto.subtle;
+const aes=async(priv,pub)=>sub().deriveKey({name:'ECDH',public:pub},priv,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+const pubOf=async k=>b64(JSON.stringify(await sub().exportKey('jwk',k)).split('').map(c=>c.charCodeAt(0)));
+const impPub=async t=>sub().importKey('jwk',JSON.parse(atob(t)),ECK,false,[]);
+const sbAnon=(path,body)=>fetch(SB+path,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify(body)});
+
+/* ---- sync frames: mirror text messages between phone and web through the account's own encrypted channel ---- */
+async function applySync(q){
+ try{
+  if(q.pp&&WEB){ME.pp=Object.assign(ME.pp||{},q.pp);persistSoon()}
+  const m=q.m;if(!m||!q.to||m.type!=='text'||typeof m.text!=='string')return;
+  if(q.src==='p'||q.src==='w'){
+   await netPeer(q.to);const c=chatOf('u:'+q.to);if(!c)return;
+   const own=q.dir!=='in';
+   if(c.msgs.some(x=>String(x.id)===String(m.id)))return;
+   const o={id:m.id,from:own?'me':'u:'+q.to,type:'text',text:m.text.slice(0,6000),t:m.t||Date.now(),status:own?'sent':undefined};
+   if(!own)delete o.status;
+   c.msgs.push(o);try{appendMsg(c,o)}catch(e){}persistSoon();if(!S.chat)render()}
+ }catch(e){}}
+const _nd=window.nativeData;
+window.nativeData=function(a,raw){try{const q=JSON.parse(raw);if(q&&q.t==='sync'){if(q.src!==SRC)applySync(q);return}}catch(e){}return _nd.apply(this,arguments)};
+const mirror=(uid,q,dir)=>{try{if(!NET.s||uid===NET.s.uid)return;_netTx(NET.s.uid,JSON.stringify({t:'sync',src:SRC,to:uid,dir:dir||'out',m:{id:q.id,type:q.type,text:q.text,t:q.t||Date.now()}})).catch(()=>{})}catch(e){}};
+const _np=netPeer;netPeer=async function(uid){if(NET.s&&uid===NET.s.uid)return{self:1};return _np.apply(this,arguments)};
+const _netTx=netTx;
+netTx=async function(uid,s){const r=await _netTx.apply(this,arguments);
+ try{if(SET.webLinked&&NET.s&&uid!==NET.s.uid){const q=JSON.parse(s);if(q.t==='msg'&&q.type==='text'&&!q.inv&&!q.g)mirror(uid,q)}}catch(e){}return r};
+/* incoming text on this device is mirrored to the other device too, so both show the chat */
+const _nd2=window.nativeData;
+window.nativeData=function(a,raw){try{if(SET.webLinked&&/^u:/.test(a)){const q=JSON.parse(raw);if(q&&q.t==='msg'&&q.type==='text'&&!q.inv&&!q.g&&NET.s&&a.slice(2)!==NET.s.uid&&!WEB)_netTx(NET.s.uid,JSON.stringify({t:'sync',src:'p',to:a.slice(2),dir:'in',m:{id:q.id,type:q.type,text:q.text,t:q.t||Date.now()}})).catch(()=>{})}}catch(e){}return _nd2.apply(this,arguments)};
+
+if(!WEB){
+ /* ---- phone: enter the code shown on the web page ---- */
+ const st=document.createElement('style');st.textContent='.wlc{letter-spacing:6px;text-transform:uppercase;text-align:center;font-weight:700;font-size:22px}';document.head.appendChild(st);
+ ACT.webLinkAsk=()=>{if(!NET.s){toast('Log in first');return}sheet('Link a web browser',`<div class="note2" style="font-size:14px;line-height:1.6">Open the Vynk web page on a computer. It shows an 8 character code. Type it here.</div><input id="wlc" class="field wlc" maxlength="8" placeholder="CODE" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="webLinkGo">Link</button>`);setTimeout(()=>{const e=document.getElementById('wlc');if(e)e.focus()},200)};
+ ACT.webLinkGo=async()=>{const code=(document.getElementById('wlc')?.value||'').trim().toUpperCase();if(code.length!==8){toast('Enter the 8 character code');return}
+  toast('Linking…');
+  try{
+   const g=await rpc('wl_get',{p_code:code});if(!g||!g.id){toast('Code not found or expired');return}
+   const k=await e2Keys();if(!k){toast('Encryption is not ready');return}
+   const r=await sb('/functions/v1/link-device',{m:'POST',b:{}});const j=await r.json();if(!j||!j.th){toast('Could not link. Try again');return}
+   const eph=await sub().generateKey(ECK,true,['deriveKey']);
+   const key=await aes(eph.privateKey,await impPub(g.wpub));
+   const iv=crypto.getRandomValues(new Uint8Array(12));
+   const body={th:j.th,email:j.email,k:ME.k,pp:ME.pp||{},ppn:ME.ppn||1,name:ME.name,about:ME.about,hue:ME.hue,user:NET.s.user||''};
+   const ct=await sub().encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(body)));
+   const pl=JSON.stringify({pub:await pubOf(eph.publicKey),iv:b64(iv),ct:b64(ct)});
+   const ok=await rpc('wl_approve',{p_id:g.id,p_payload:pl});
+   closeSheet();
+   if(ok){SET.webLinked=true;persistSoon();toast('Web browser linked');try{window.__webRefresh&&window.__webRefresh()}catch(e){}}else toast('Link expired. Try again');
+  }catch(e){toast('Could not link: '+(e.message||'error'))}};
+ ACT.webUnlink=async()=>{try{await sb('/rest/v1/web_devices?owner=eq.'+NET.s.uid,{m:'DELETE',h:{Prefer:'return=minimal'}})}catch(e){}SET.webLinked=false;persistSoon();toast('Web browser unlinked');render()};
+ const _dv=ACT.devices;
+ ACT.devices=async function(){const r=await _dv.apply(this,arguments);
+  setTimeout(()=>{try{const pg=[...document.querySelectorAll('.vbpage,.pg38,[id^="pg"]')].pop();if(!pg||pg.querySelector('[data-a=webLinkAsk]'))return;
+   const d=document.createElement('div');d.style.cssText='padding:8px 16px 16px';
+   d.innerHTML=`<button class="btn" data-a="webLinkAsk" style="width:100%">Link a web browser</button>${SET.webLinked?'<button class="btn ghost" data-a="webUnlink" style="width:100%;margin-top:8px">Unlink web browser</button>':''}<div class="note2" style="font-size:12.5px;margin-top:8px;color:var(--muted)">The web browser gets your keys and your new text messages. Old chats and media are not copied.</div>`;
+   (pg.querySelector('.vbb,.pgb,.body')||pg).appendChild(d)}catch(e){}},300);return r};
+}
+
+if(WEB){
+ /* ---- web: second device ---- */
+ const _sb=sb;
+ sb=function(path,o){if(typeof path==='string'&&path.indexOf('/rest/v1/frames')===0&&!(o&&o.m==='POST'))path=path.replace('/rest/v1/frames','/rest/v1/frames_web');return _sb.call(this,path,o)};
+ e2Fill=async function(){};
+ const css=document.createElement('style');css.textContent='#wlk{position:fixed;inset:0;z-index:9999;background:#000;color:#fff;display:grid;place-items:center;font-family:Inter,system-ui,sans-serif;padding:24px}#wlk .c{max-width:420px;text-align:center}#wlk h1{font-size:26px;margin:0 0 8px}#wlk p{color:#aaa;line-height:1.6;margin:0 0 18px}#wlk .code{font-size:40px;font-weight:700;letter-spacing:10px;padding:18px 0;border:1px solid #333;border-radius:18px;background:#111}#wlk ol{text-align:left;color:#ccc;line-height:1.9;margin:18px 0 0;padding-left:20px}#wlk small{display:block;margin-top:16px;color:#777}';document.head.appendChild(css);
+ async function start(){
+  if(NET.s)return;
+  const box=document.createElement('div');box.id='wlk';box.innerHTML='<div class="c"><h1>Vynk Web</h1><p>Use Vynk on your computer. Link it with your phone.</p><div class="code" id="wlkc">········</div><ol><li>Open Vynk on your phone</li><li>Settings, Linked devices, Link a web browser</li><li>Type the code above</li></ol><small id="wlks">Getting a code…</small></div>';document.body.appendChild(box);
+  try{
+   const kp=await sub().generateKey(ECK,true,['deriveKey']);
+   const pub=await pubOf(kp.publicKey);
+   const r=await sbAnon('/rest/v1/rpc/wl_create',{p_pub:pub});const j=await r.json();if(!j||!j.code)throw 0;
+   document.getElementById('wlkc').textContent=j.code;document.getElementById('wlks').textContent='Waiting for your phone. The code works for 3 minutes.';
+   const until=Date.now()+170000;
+   while(Date.now()<until){
+    await new Promise(r=>setTimeout(r,2000));
+    const pr=await sbAnon('/rest/v1/rpc/wl_poll',{p_id:j.id});let t=null;try{t=await pr.json()}catch(e){}
+    if(!t)continue;
+    document.getElementById('wlks').textContent='Linking…';
+    const o=JSON.parse(t);const key=await aes(kp.privateKey,await impPub(o.pub));
+    const dec=await sub().decrypt({name:'AES-GCM',iv:unb(o.iv)},key,unb(o.ct));const d=JSON.parse(new TextDecoder().decode(dec));
+    const vr=await fetch(SB+'/auth/v1/verify',{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify({type:'magiclink',token_hash:d.th})});const v=await vr.json();
+    if(!v.access_token)throw 0;
+    NET.s={at:v.access_token,rt:v.refresh_token,uid:v.user.id,user:d.user||'',ts:Date.now()};
+    ME.k=d.k;ME.pp=d.pp;ME.ppn=1000000;ME.name=d.name||ME.name;ME.about=d.about||ME.about;ME.hue=d.hue||ME.hue;SET.webLinked=true;
+    netSave();
+    await fetch(SB+'/rest/v1/web_devices?on_conflict=owner',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+v.access_token,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({owner:v.user.id,seen:new Date().toISOString()})});
+    persistNow();location.reload();return}
+   document.getElementById('wlks').innerHTML='Code expired. <a href="" style="color:#fff">Get a new code</a>';
+  }catch(e){document.getElementById('wlks').innerHTML='Something went wrong. <a href="" style="color:#fff">Try again</a>'}
+ }
+ window.__webRefresh=()=>{};
+ setTimeout(start,800);
+ setInterval(()=>{if(NET.s)fetch(SB+'/rest/v1/web_devices?owner=eq.'+NET.s.uid,{method:'PATCH',headers:{apikey:SBK,Authorization:'Bearer '+NET.s.at,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({seen:new Date().toISOString()})}).catch(()=>{})},3600000);
+}
+})();
 </script>
 </body></html>
